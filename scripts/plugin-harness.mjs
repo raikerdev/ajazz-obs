@@ -64,6 +64,23 @@ const SCRIPTS = {
         // Y al volver a vaciarlo, se repinta el nombre de la escena de nuevo.
         ['titleParametersDidChange', { title: '' }],
         ['didReceiveSettings', { settings: { sceneName: '' } }]
+    ],
+    // 'Mic/Aux' es un nombre de ejemplo — cambialo por una fuente de audio real de
+    // tu OBS para ver el mute/volumen moverse de verdad; si no existe, el log del
+    // plugin va a mostrar el error de OBS y listo, sin romper nada.
+    muteToggle: [
+        ['willAppear', { settings: { inputName: 'Mic/Aux' }, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
+        ['keyUp', { settings: { inputName: 'Mic/Aux' } }],
+        ['didReceiveSettings', { settings: { inputName: '' } }]
+    ],
+    volumeControl: [
+        ['willAppear', { settings: { inputName: 'Mic/Aux' }, controller: 'Knob', coordinates: { column: 0, row: 0 } }],
+        // Ticks positivos suben, negativos bajan — VOLUME_STEP_DB por tick (ver plugin/index.js).
+        ['dialRotate', { settings: { inputName: 'Mic/Aux' }, ticks: 3 }],
+        ['dialRotate', { settings: { inputName: 'Mic/Aux' }, ticks: -1 }],
+        // Apretar el dial silencia/reactiva, igual que la tecla de muteToggle.
+        ['dialDown', { settings: { inputName: 'Mic/Aux' } }],
+        ['didReceiveSettings', { settings: { inputName: '' } }]
     ]
 };
 const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];

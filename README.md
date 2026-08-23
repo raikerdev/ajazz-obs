@@ -25,14 +25,23 @@ es largo o poco claro. Sin título, se muestra el nombre de la escena, en hasta
 leer un título que ya estaba puesto antes de instalar esta versión, hasta que
 lo vuelvas a escribir una vez.
 
+Segunda y tercera funcionalidad: **silenciar una fuente de audio** (tecla) y
+**controlar su volumen** (dial/perilla física). La tecla de silenciar cambia a
+rojo cuando la fuente está muteada. El dial gira para subir/bajar el volumen
+de a 2dB por click y se aprieta para silenciar — mismo patrón que un
+mezclador físico. Ambas comparten selector de fuente en su pantalla de
+configuración, y ninguna pide el estado de todas las fuentes de OBS por
+adelantado: solo consulta el mute/volumen de una fuente la primera vez que
+una tecla o un dial realmente la referencia.
+
 La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
 contraseña. `plugin/obs.js` los lee solos de la configuración local de
 `obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),
 igual que hace el plugin nativo de Elgato. Solo funciona con OBS en la misma PC
 que el Stream Dock, que es el uso normal.
 
-La acción de ejemplo del template (`counter`) ya se sacó — este plugin solo
-tiene la de escena.
+La acción de ejemplo del template (`counter`) ya se sacó — este plugin trae
+selector de escena, silenciar fuente y control de volumen.
 
 ## Requisitos
 
@@ -100,7 +109,9 @@ com.raikerdev.obs.sdPlugin/
     autofile.js                    Instalador (post-build)
     utils/plugin.js                Framework oficial del SDK — NO EDITAR
   propertyInspector/
-    sceneSwitch/                   La pantalla de configuración del selector de escena
+    sceneSwitch/                   Elegir la escena
+    muteToggle/                    Elegir la fuente de audio a silenciar
+    volumeControl/                 Elegir la fuente de audio a controlar
     utils/                         Framework y Bootstrap oficiales — NO EDITAR
   static/                          Iconos PNG (generados con npm run icons)
 scripts/                           Las herramientas de desarrollo
@@ -116,13 +127,21 @@ versión nueva.
 Dibujados desde cero en `scripts/gen-icons.mjs`, sin ningún archivo de imagen
 externo. La marca del plugin es una apertura de cámara de tres aspas —
 inspirada en el logo de OBS, pero redibujada con la paleta y el trazo propios
-del plugin en vez de reusar el ícono real de OBS. El de la acción "Scene" es
-una pantalla con un botón de play — es solo el glifo de la lista de acciones;
-la tecla en sí dibuja su propia cara (ver "Estado actual" arriba).
+del plugin en vez de reusar el ícono real de OBS. Los de las acciones son solo
+el glifo de la lista de acciones — las teclas y el dial dibujan su propia cara
+en vivo (ver "Estado actual" arriba): "Scene" es una pantalla con un botón de
+play, "Mute" un micrófono tachado, "Volume" una perilla con un puntero.
 
-## Pendiente
+## Roadmap
 
-- Más acciones de OBS: mutear una fuente, empezar/parar grabación o stream, etc.
+**Hecho**: selector de escena, conexión automática, título nativo, silenciar
+fuente, control de volumen por dial.
+
+**Recomendadas / próximas** (de a una, no todas juntas — ver
+[claude_context.md](claude_context.md) si existe en tu copia): empezar/parar
+grabación, empezar/parar stream, escena anterior/siguiente, modo estudio
+on/off. Más adelante: visibilidad de fuente, filtro on/off, cámara virtual,
+cambiar de perfil o colección de escenas.
 
 ## La documentación
 

@@ -31,6 +31,7 @@ const DIM = '#8A8F98';
 const TRACK = '#3D4048';
 const ACCENT = '#2DBEB9';
 const LEVEL = '#35C759';
+const MUTED = '#E24E4E';
 const TICK = '#55585F';
 
 /** Sweep of the gauge, in degrees clockwise from twelve o'clock. */
@@ -208,30 +209,27 @@ function unconfiguredFace(message) {
 </svg>`;
 }
 
-/** Font size and line height for the wrapped text in `sceneKeyFace`. */
-const SCENE_TEXT_SIZE = 20;
-const SCENE_LINE_HEIGHT = 22;
-const SCENE_MAX_LINES = 3;
+/** Font size and line height for the wrapped text in `statusKeyFace` and its callers. */
+const KEY_TEXT_SIZE = 20;
+const KEY_LINE_HEIGHT = 22;
+const KEY_MAX_LINES = 3;
 
 /**
- * Scene-switch button. A status dot in the corner (green when this is the
- * scene OBS has live right now, dim when OBS is not reachable) plus, in the
- * middle, whatever `text` says — wrapped across up to three lines rather
- * than truncated to one, since scene names run long.
+ * Shared card for square keys that are "on/off with a label": a rounded card
+ * (optionally highlighted with a border when the on-state is active), a status
+ * dot in the corner, and up to three lines of wrapped text in the middle.
+ * `sceneKeyFace` and `muteKeyFace` are just two colour choices over this.
  *
- * `text` can be empty: that is what happens when the user has set a native
+ * `text` can be empty — that is what happens when the user has set a native
  * title on the key (`plugin/index.js` decides — see the comment there), and
- * this leaves the middle of the card blank so the host's own title overlay
- * is the only text showing, instead of drawing over it.
+ * this leaves the middle of the card blank so the host's own title overlay is
+ * the only text showing, instead of drawing over it.
  */
-function sceneKeyFace({ text, active, connected }) {
+function statusKeyFace({ text, cardColor, borderColor, dotColor, textColor }) {
     const L = LAYOUTS.key;
-    const dotColor = !connected ? DIM : (active ? LEVEL : TRACK);
-    const cardColor = active && connected ? '#1F3A2C' : CARD;
-    const textColor = connected ? TEXT : DIM;
     const card = `<rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
         height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${cardColor}"
-        ${active && connected ? `stroke="${LEVEL}" stroke-width="2"` : ''} />`;
+        ${borderColor ? `stroke="${borderColor}" stroke-width="2"` : ''} />`;
     const dot = `<circle cx="${L.w - 18}" cy="18" r="5" fill="${dotColor}" />`;
 
     if (!text) {
@@ -241,17 +239,79 @@ function sceneKeyFace({ text, active, connected }) {
 </svg>`;
     }
 
-    const maxChars = Math.floor((L.w - 20) / (SCENE_TEXT_SIZE * 0.58));
-    const lines = wrapLines(text, SCENE_MAX_LINES, maxChars);
-    const startY = L.h / 2 - ((lines.length - 1) * SCENE_LINE_HEIGHT) / 2 + SCENE_TEXT_SIZE * 0.35;
-    const textLines = lines.map((line, i) => `<text x="${L.w / 2}" y="${(startY + i * SCENE_LINE_HEIGHT).toFixed(1)}"
-        fill="${textColor}" font-family="sans-serif" font-size="${SCENE_TEXT_SIZE}"
+    const maxChars = Math.floor((L.w - 20) / (KEY_TEXT_SIZE * 0.58));
+    const lines = wrapLines(text, KEY_MAX_LINES, maxChars);
+    const startY = L.h / 2 - ((lines.length - 1) * KEY_LINE_HEIGHT) / 2 + KEY_TEXT_SIZE * 0.35;
+    const textLines = lines.map((line, i) => `<text x="${L.w / 2}" y="${(startY + i * KEY_LINE_HEIGHT).toFixed(1)}"
+        fill="${textColor}" font-family="sans-serif" font-size="${KEY_TEXT_SIZE}"
         font-weight="bold" text-anchor="middle">${xml(line)}</text>`).join('\n  ');
 
     return `${open(L)}
   ${card}
   ${dot}
   ${textLines}
+</svg>`;
+}
+
+/**
+ * Scene-switch button. A status dot in the corner (green when this is the
+ * scene OBS has live right now, dim when OBS is not reachable) plus, in the
+ * middle, whatever `text` says — wrapped across up to three lines rather
+ * than truncated to one, since scene names run long.
+ */
+function sceneKeyFace({ text, active, connected }) {
+    return statusKeyFace({
+        text,
+        cardColor: active && connected ? '#1F3A2C' : CARD,
+        borderColor: active && connected ? LEVEL : null,
+        dotColor: !connected ? DIM : (active ? LEVEL : TRACK),
+        textColor: connected ? TEXT : DIM
+    });
+}
+
+/**
+ * Mute-toggle button. Same layout as `sceneKeyFace`, mirrored in red: the card
+ * highlights when the source is muted, instead of when a scene is live.
+ */
+function muteKeyFace({ text, muted, connected }) {
+    return statusKeyFace({
+        text,
+        cardColor: muted && connected ? '#3A1F1F' : CARD,
+        borderColor: muted && connected ? MUTED : null,
+        dotColor: !connected ? DIM : (muted ? MUTED : LEVEL),
+        textColor: connected ? TEXT : DIM
+    });
+}
+
+/**
+ * Volume-control dial strip. The rotary `gauge` on the left shows the level as
+ * a fraction of unity gain (0 dB = a full sweep); the source name and a value
+ * line sit to its right. Dim when OBS is unreachable, red when muted — same
+ * colour language as `muteKeyFace`, since turning the dial while muted is a
+ * likely next move for the user, not just pressing it.
+ *
+ * `mutedText` is the already-translated word for "Muted": this module holds no
+ * text of its own (see the header comment), so the caller resolves it via
+ * `i18n.js` first.
+ */
+function volumeDialFace({ label, fraction, muted, connected, mutedText }) {
+    const L = LAYOUTS.dial;
+    const cx = 54, cy = 50;
+    const valueColor = !connected ? DIM : (muted ? MUTED : LEVEL);
+    const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+
+    const nameLine = label
+        ? `<text x="98" y="42" fill="${connected ? TEXT : DIM}" font-family="sans-serif" font-size="16"
+        font-weight="bold" text-anchor="start">${xml(clip(label, 14))}</text>`
+        : '';
+    const valueText = !connected ? '—' : (muted ? mutedText : `${pct}%`);
+    const valueLine = `<text x="98" y="68" fill="${valueColor}" font-family="sans-serif" font-size="20"
+        font-weight="bold" text-anchor="start">${xml(valueText)}</text>`;
+
+    return `${open(L)}
+  ${gauge(cx, cy, connected ? fraction : 0, connected && !muted)}
+  ${nameLine}
+  ${valueLine}
 </svg>`;
 }
 
@@ -286,6 +346,8 @@ function calibrationFace(surface = 'key') {
 
 module.exports = {
     sceneKeyFace,
+    muteKeyFace,
+    volumeDialFace,
     unconfiguredFace,
     calibrationFace,
     toDataUri,

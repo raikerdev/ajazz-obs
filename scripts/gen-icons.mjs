@@ -112,6 +112,7 @@ function triangle(x, y, [ax, ay], [bx, by], [cx, cy]) {
 const WHITE = [255, 255, 255];
 const TEAL = [45, 190, 185];
 const DARK = [38, 40, 46];
+const RED = [226, 78, 78];
 
 /** The two ends of the brand plate's gradient. */
 const INDIGO = [82, 96, 236];
@@ -214,6 +215,38 @@ const SCENE_SWITCH = [
 ];
 
 /**
+ * The mute-toggle action's icon: a microphone with a stand, crossed out — the
+ * slash is what says "muted" rather than just "this is audio". Red is only
+ * used here and in the matching key face (`plugin/render/keyFace.js`'s
+ * `MUTED`), so a glance at either tells you the same thing.
+ */
+const MUTE_TOGGLE = [
+    PLATE,
+    // Mic body, then a stand: the lower half of a ring plus a stem and a base.
+    [WHITE, (x, y) => roundedRect(x, y, 0.40, 0.16, 0.60, 0.52, 0.10)],
+    [WHITE, (x, y) => ring(x, y, 0.5, 0.50, 0.16, 0.022) && y >= 0.50],
+    [WHITE, (x, y) => capsule(x, y, 0.5, 0.66, 0.5, 0.78, 0.022)],
+    [WHITE, (x, y) => capsule(x, y, 0.36, 0.80, 0.64, 0.80, 0.022)],
+    [RED, (x, y) => capsule(x, y, 0.20, 0.18, 0.80, 0.82, 0.05)]
+];
+
+/** Where the volume-control action's pointer rests: partway round, not centred — this is a dial you turn. */
+const VOLUME_POINTER = polar(0.5, 0.5, 0.23, 55);
+
+/**
+ * The volume-control action's icon: a knob with a pointer, since this action
+ * only ever lives on a `"Knob"` controller — the glyph says "turn me", not
+ * "press me", at a glance in the action list.
+ */
+const VOLUME_CONTROL = [
+    PLATE,
+    [WHITE, (x, y) => circle(x, y, 0.5, 0.5, 0.32)],
+    [DARK, (x, y) => circle(x, y, 0.5, 0.5, 0.26)],
+    [WHITE, (x, y) => capsule(x, y, 0.5, 0.5, VOLUME_POINTER[0], VOLUME_POINTER[1], 0.035)],
+    [TEAL, (x, y) => circle(x, y, 0.5, 0.5, 0.05)]
+];
+
+/**
  * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
  * own logo uses for "this is a camera/recording tool" — drawn from scratch in
  * this plugin's own gradient and teal accent rather than reusing OBS's actual
@@ -266,7 +299,9 @@ mkdirSync(outDir, { recursive: true });
 const ICONS = [
     ['plugin', 128, BADGE],
     ['category', 48, BADGE],
-    ['sceneSwitch', 72, SCENE_SWITCH]
+    ['sceneSwitch', 72, SCENE_SWITCH],
+    ['muteToggle', 72, MUTE_TOGGLE],
+    ['volumeControl', 72, VOLUME_CONTROL]
 ];
 
 for (const [name, size, layers] of ICONS) {

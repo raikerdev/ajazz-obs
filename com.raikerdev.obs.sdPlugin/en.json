@@ -6,12 +6,22 @@
     "Name": "Scene",
     "Tooltip": "Switches OBS to the scene you choose."
   },
+  "com.raikerdev.obs.muteToggle": {
+    "Name": "Mute",
+    "Tooltip": "Mutes or unmutes an OBS audio source."
+  },
+  "com.raikerdev.obs.volumeControl": {
+    "Name": "Volume",
+    "Tooltip": "Turn to adjust an OBS audio source's volume. Press to mute."
+  },
   "Localization": {
     "Scene": "Scene",
+    "Source": "Source",
     "Connecting...": "Connecting...",
     "Could not reach the plugin.": "Could not reach the plugin.",
     "Waiting for OBS...": "Waiting for OBS...",
     "No scenes found.": "No scenes found.",
+    "No audio sources found.": "No audio sources found.",
     "Connected to OBS.": "Connected to OBS."
   }
 }

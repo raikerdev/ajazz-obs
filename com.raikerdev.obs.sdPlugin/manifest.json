@@ -21,6 +21,47 @@
       "UserTitleEnabled": true,
       "SupportedInMultiActions": false,
       "PropertyInspectorPath": "propertyInspector/sceneSwitch/index.html"
+    },
+    {
+      "UUID": "com.raikerdev.obs.muteToggle",
+      "Name": "Mute",
+      "Tooltip": "Mutes or unmutes an OBS audio source.",
+      "Icon": "static/muteToggle.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/muteToggle.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {
+        "inputName": ""
+      },
+      "Controllers": ["Keypad"],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/muteToggle/index.html"
+    },
+    {
+      "UUID": "com.raikerdev.obs.volumeControl",
+      "Name": "Volume",
+      "Tooltip": "Turn to adjust an OBS audio source's volume. Press to mute.",
+      "Icon": "static/volumeControl.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/volumeControl.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {
+        "inputName": ""
+      },
+      "Controllers": ["Knob"],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/volumeControl/index.html"
     }
   ],
   "SDKVersion": 1,

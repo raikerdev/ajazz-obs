@@ -6,12 +6,22 @@
     "Name": "Escena",
     "Tooltip": "Cambia OBS a la escena que elijas."
   },
+  "com.raikerdev.obs.muteToggle": {
+    "Name": "Silenciar",
+    "Tooltip": "Silencia o reactiva una fuente de audio de OBS."
+  },
+  "com.raikerdev.obs.volumeControl": {
+    "Name": "Volumen",
+    "Tooltip": "Girá para ajustar el volumen de una fuente de audio de OBS. Apretá para silenciarla."
+  },
   "Localization": {
     "Scene": "Escena",
+    "Source": "Fuente",
     "Connecting...": "Conectando...",
     "Could not reach the plugin.": "No se pudo conectar con el plugin.",
     "Waiting for OBS...": "Esperando a OBS...",
     "No scenes found.": "No se encontraron escenas.",
+    "No audio sources found.": "No se encontraron fuentes de audio.",
     "Connected to OBS.": "Conectado a OBS."
   }
 }

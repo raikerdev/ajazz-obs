@@ -49,6 +49,24 @@ function buildPage() {
     sections.push(['Selector de escena — tecla cuadrada, 144x144',
         samples.map(s => card(R.sceneKeyFace(s), s.caption)).join('')]);
 
+    const muteSamples = [
+        { text: 'Mic/Aux', muted: false, connected: true, caption: 'con audio' },
+        { text: 'Mic/Aux', muted: true, connected: true, caption: 'silenciada' },
+        { text: 'Mic/Aux', muted: false, connected: false, caption: 'OBS desconectado' },
+        { text: '', muted: true, connected: true, caption: 'con título nativo (en blanco a propósito)' }
+    ];
+    sections.push(['Silenciar fuente — tecla cuadrada, 144x144',
+        muteSamples.map(s => card(R.muteKeyFace(s), s.caption)).join('')]);
+
+    const volumeSamples = [
+        { label: 'Mic/Aux', fraction: 0.7, muted: false, connected: true, mutedText: 'Muted', caption: 'con audio' },
+        { label: 'Mic/Aux', fraction: 0.7, muted: true, connected: true, mutedText: 'Muted', caption: 'silenciada' },
+        { label: 'Desktop Audio', fraction: 0.15, muted: false, connected: true, mutedText: 'Muted', caption: 'volumen bajo' },
+        { label: 'Mic/Aux', fraction: 0, muted: false, connected: false, mutedText: 'Muted', caption: 'OBS desconectado' }
+    ];
+    sections.push(['Control de volumen — tira de dial, 200x100',
+        volumeSamples.map(s => card(R.volumeDialFace(s), s.caption, true)).join('')]);
+
     sections.push(['Sin configurar', [
         card(R.unconfiguredFace('Not set'), 'tecla')
     ].join('')]);

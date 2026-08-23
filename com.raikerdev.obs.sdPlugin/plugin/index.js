@@ -44,6 +44,9 @@ log.info(`language: host reports "${language}", key text ${translated ? `in ${la
 
 const obs = new Obs(log);
 
+/** dB change per dial tick for `volumeControl`. One dB is a small, deliberate step — a fast spin still moves several ticks at once. */
+const VOLUME_STEP_DB = 2;
+
 /**
  * Paints one scene button from its settings and the live state of OBS.
  *
@@ -77,16 +80,113 @@ function repaintScenes() {
     }
 }
 
-/** Pushes fresh state to whichever property inspector is currently open, if any. */
+/**
+ * Paints one mute button from the cache alone — no fetching here. Whether the
+ * cache actually has an answer for this input is `ensureAudioKnown`'s job, kept
+ * separate so a repaint sweep (`repaintMutes`) can never itself trigger more
+ * fetching and loop.
+ */
+function paintMute(context, settings) {
+    const inputName = String(settings?.inputName || '').trim();
+    if (!inputName) {
+        plugin.setImage(context, render.toDataUri(render.unconfiguredFace(t('Not set'))));
+        return;
+    }
+    const muted = obs.isMuted(inputName);
+    const known = muted !== null;
+    plugin.setImage(context, render.toDataUri(render.muteKeyFace({
+        text: inputName,
+        muted: muted === true,
+        connected: obs.connected && known
+    })));
+}
+
+/** Repaints every visible mute button. */
+function repaintMutes() {
+    for (const context of Object.keys(plugin.muteToggle?.data || {})) {
+        paintMute(context, plugin.muteToggle.data[context]);
+    }
+}
+
+/** Paints one volume dial from the cache alone. Same rule as `paintMute`. */
+function paintVolume(context, settings) {
+    const inputName = String(settings?.inputName || '').trim();
+    if (!inputName) {
+        plugin.setImage(context, render.toDataUri(render.unconfiguredFace(t('Not set'))));
+        return;
+    }
+    const muted = obs.isMuted(inputName);
+    const volume = obs.volumeState(inputName);
+    const known = muted !== null && volume !== null;
+    plugin.setImage(context, render.toDataUri(render.volumeDialFace({
+        label: inputName,
+        fraction: volume ? volume.mul : 0,
+        muted: muted === true,
+        connected: obs.connected && known,
+        mutedText: t('Muted')
+    })));
+}
+
+/** Repaints every visible volume dial. */
+function repaintVolumes() {
+    for (const context of Object.keys(plugin.volumeControl?.data || {})) {
+        paintVolume(context, plugin.volumeControl.data[context]);
+    }
+}
+
+/**
+ * Kicks a lazy fetch for every visible mute/volume key whose input state is
+ * not cached yet, then repaints once each fetch resolves.
+ *
+ * This is the **only** place that calls `obs.refreshInputState` — called from
+ * `willAppear`/`didReceiveSettings` (a key appeared, or its input changed) and
+ * from `connect` (a key appeared before OBS was reachable). Never from a paint
+ * function or a repaint sweep: `refreshInputState` already dedupes per input
+ * (`Obs`'s own `_attempted` set), but chaining another fetch off of every
+ * repaint would still recurse forever the moment one lookup keeps failing —
+ * e.g. a key bound to an input name that does not exist in this OBS.
+ */
+function ensureAudioKnown() {
+    const inputNames = new Set();
+    for (const settings of Object.values(plugin.muteToggle?.data || {})) {
+        const name = String(settings?.inputName || '').trim();
+        if (name) inputNames.add(name);
+    }
+    for (const settings of Object.values(plugin.volumeControl?.data || {})) {
+        const name = String(settings?.inputName || '').trim();
+        if (name) inputNames.add(name);
+    }
+    for (const inputName of inputNames) {
+        if (obs.isMuted(inputName) !== null && obs.volumeState(inputName) !== null) continue;
+        obs.refreshInputState(inputName).then(() => { repaintMutes(); repaintVolumes(); });
+    }
+}
+
+/**
+ * Pushes fresh state to whichever property inspector is currently open, if
+ * any — gated to the matching action, since `scenes` and `inputs` pushes would
+ * otherwise land on whichever screen happens to be open regardless of which
+ * one asked.
+ */
 function pushScenesToPi() {
-    if (!Actions.currentContext) return;
+    if (!Actions.currentContext || !(Actions.currentAction || '').endsWith('.sceneSwitch')) return;
     plugin.sendToPropertyInspector({ type: 'scenes', scenes: obs.sceneNames, connected: obs.connected });
 }
 
-obs.on('connect', () => { repaintScenes(); pushScenesToPi(); });
-obs.on('disconnect', () => { repaintScenes(); pushScenesToPi(); });
+function pushInputsToPi() {
+    if (!Actions.currentContext) return;
+    const action = Actions.currentAction || '';
+    if (!action.endsWith('.muteToggle') && !action.endsWith('.volumeControl')) return;
+    plugin.sendToPropertyInspector({ type: 'inputs', inputs: obs.inputNames, connected: obs.connected });
+}
+
+obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
+obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); pushScenesToPi(); pushInputsToPi(); });
 obs.on('scenes', () => { repaintScenes(); pushScenesToPi(); });
 obs.on('sceneChange', () => repaintScenes());
+obs.on('inputs', () => pushInputsToPi());
+obs.on('mute', () => { repaintMutes(); repaintVolumes(); });
+obs.on('volume', () => repaintVolumes());
 obs.start();
 
 // ---------------------------------------------------------------------------
@@ -157,6 +257,107 @@ plugin.sceneSwitch = new Actions({
         } catch (err) {
             log.error(`sceneSwitch: no se pudo cambiar a "${sceneName}": ${err.message}`);
             plugin.showAlert(context);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Silenciar / reactivar una fuente
+// ---------------------------------------------------------------------------
+
+plugin.muteToggle = new Actions({
+    default: { inputName: '' },
+
+    _willAppear({ context, payload }) {
+        paintMute(context, payload?.settings);
+        ensureAudioKnown();
+    },
+
+    _didReceiveSettings({ context, payload }) {
+        paintMute(context, payload?.settings);
+        ensureAudioKnown();
+    },
+
+    sendToPlugin({ context, payload }) {
+        if (payload?.type !== 'getConfig') return;
+        plugin.sendToPropertyInspector({
+            type: 'config',
+            settings: this.data[context] || { ...this.default },
+            inputs: obs.inputNames,
+            connected: obs.connected
+        });
+    },
+
+    async keyUp({ context, payload }) {
+        const settings = payload?.settings || this.data[context];
+        const inputName = String(settings?.inputName || '').trim();
+        if (!inputName || !obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.toggleMute(inputName);
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`muteToggle: no se pudo cambiar el mute de "${inputName}": ${err.message}`);
+            plugin.showAlert(context);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Control de volumen por dial. Girar ajusta, apretar silencia — mismo patrón
+// que un mezclador físico, y coherente con lo que Wave Link hace con su knob.
+// ---------------------------------------------------------------------------
+
+plugin.volumeControl = new Actions({
+    default: { inputName: '' },
+
+    _willAppear({ context, payload }) {
+        paintVolume(context, payload?.settings);
+        ensureAudioKnown();
+    },
+
+    _didReceiveSettings({ context, payload }) {
+        paintVolume(context, payload?.settings);
+        ensureAudioKnown();
+    },
+
+    sendToPlugin({ context, payload }) {
+        if (payload?.type !== 'getConfig') return;
+        plugin.sendToPropertyInspector({
+            type: 'config',
+            settings: this.data[context] || { ...this.default },
+            inputs: obs.inputNames,
+            connected: obs.connected
+        });
+    },
+
+    /**
+     * `ticks` is signed and can be more than one per event on a fast spin (see
+     * the glosario's "Tick / detente" entry in dev_doc.md) — multiplying rather
+     * than stepping once is what keeps a quick spin from feeling laggy.
+     */
+    async dialRotate({ context, payload }) {
+        const settings = payload?.settings || this.data[context];
+        const inputName = String(settings?.inputName || '').trim();
+        const ticks = Number(payload?.ticks || 0);
+        if (!inputName || !obs.connected || !ticks) return;
+        try {
+            await obs.adjustVolume(inputName, ticks * VOLUME_STEP_DB);
+        } catch (err) {
+            log.error(`volumeControl: no se pudo ajustar el volumen de "${inputName}": ${err.message}`);
+        }
+    },
+
+    async dialDown({ context, payload }) {
+        const settings = payload?.settings || this.data[context];
+        const inputName = String(settings?.inputName || '').trim();
+        if (!inputName || !obs.connected) return;
+        try {
+            await obs.toggleMute(inputName);
+        } catch (err) {
+            log.error(`volumeControl: no se pudo cambiar el mute de "${inputName}": ${err.message}`);
         }
     }
 });

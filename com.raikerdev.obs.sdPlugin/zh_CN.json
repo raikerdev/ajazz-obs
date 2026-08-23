@@ -6,12 +6,22 @@
     "Name": "场景",
     "Tooltip": "切换 OBS 到你选择的场景。"
   },
+  "com.raikerdev.obs.muteToggle": {
+    "Name": "静音",
+    "Tooltip": "静音或取消静音 OBS 的一个音频源。"
+  },
+  "com.raikerdev.obs.volumeControl": {
+    "Name": "音量",
+    "Tooltip": "旋转以调节 OBS 音频源的音量,按下可静音。"
+  },
   "Localization": {
     "Scene": "场景",
+    "Source": "音频源",
     "Connecting...": "正在连接...",
     "Could not reach the plugin.": "无法连接到插件。",
     "Waiting for OBS...": "正在等待 OBS...",
     "No scenes found.": "未找到场景。",
+    "No audio sources found.": "未找到音频源。",
     "Connected to OBS.": "已连接到 OBS。"
   }
 }

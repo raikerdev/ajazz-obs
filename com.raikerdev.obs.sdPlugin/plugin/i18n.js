@@ -19,10 +19,12 @@ const { Plugins } = require('./utils/plugin');
  */
 const STRINGS = {
     es: {
-        'Not set': 'Sin configurar'
+        'Not set': 'Sin configurar',
+        'Muted': 'Silenciado'
     },
     zh_CN: {
-        'Not set': '未配置'
+        'Not set': '未配置',
+        'Muted': '已静音'
     }
 };
 

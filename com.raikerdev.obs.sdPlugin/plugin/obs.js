@@ -46,8 +46,16 @@ class Obs {
         this.connected = false;
         this.sceneNames = [];
         this.currentScene = null;
+        this.inputNames = [];
+        /** inputName -> boolean, only for inputs a key has actually asked about (see `refreshInputState`). */
+        this._muteStates = new Map();
+        /** inputName -> { mul, db }, same lazy-population rule as `_muteStates`. */
+        this._volumeStates = new Map();
+        /** Inputs `refreshInputState` has already asked OBS about — successfully or not. Without this, a
+         *  key bound to a name OBS doesn't recognise would retry on every repaint, forever. */
+        this._attempted = new Set();
         this._retrying = false;
-        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [] };
+        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [], inputs: [], mute: [], volume: [] };
 
         this.client.on('ConnectionClosed', () => this._onDisconnect());
 
@@ -61,6 +69,20 @@ class Obs {
         this.client.on('SceneListChanged', ({ scenes }) => {
             this.sceneNames = scenes.map(scene => scene.sceneName).reverse();
             this._emit('scenes', this.sceneNames);
+        });
+
+        this.client.on('InputCreated', () => this._refreshInputs());
+        this.client.on('InputRemoved', () => this._refreshInputs());
+        this.client.on('InputNameChanged', () => this._refreshInputs());
+
+        this.client.on('InputMuteStateChanged', ({ inputName, inputMuted }) => {
+            this._muteStates.set(inputName, inputMuted);
+            this._emit('mute', inputName);
+        });
+
+        this.client.on('InputVolumeChanged', ({ inputName, inputVolumeMul, inputVolumeDb }) => {
+            this._volumeStates.set(inputName, { mul: inputVolumeMul, db: inputVolumeDb });
+            this._emit('volume', inputName);
         });
     }
 
@@ -83,9 +105,10 @@ class Obs {
             const { scenes, currentProgramSceneName } = await this.client.call('GetSceneList');
             this.sceneNames = scenes.map(scene => scene.sceneName).reverse();
             this.currentScene = currentProgramSceneName;
+            await this._refreshInputs();
             this.connected = true;
             this._retrying = false;
-            this.log.info(`obs: conectado en el puerto ${port}, ${this.sceneNames.length} escena(s)`);
+            this.log.info(`obs: conectado en el puerto ${port}, ${this.sceneNames.length} escena(s), ${this.inputNames.length} fuente(s)`);
             this._emit('connect');
             this._emit('scenes', this.sceneNames);
         } catch (err) {
@@ -110,6 +133,69 @@ class Obs {
     async setScene(sceneName) {
         if (!this.connected) throw new Error('not connected to OBS');
         await this.client.call('SetCurrentProgramScene', { sceneName });
+    }
+
+    async _refreshInputs() {
+        try {
+            const { inputs } = await this.client.call('GetInputList');
+            this.inputNames = inputs.map(input => input.inputName);
+            // La lista cambió: vale la pena reintentar cualquier fuente que antes había fallado.
+            this._attempted.clear();
+            this._emit('inputs', this.inputNames);
+        } catch (err) {
+            this.log.error(`obs: no se pudo leer la lista de fuentes: ${err.message}`);
+        }
+    }
+
+    /** @returns {boolean|null} `null` when this input's mute state hasn't been asked for yet — see `refreshInputState`. */
+    isMuted(inputName) {
+        return this._muteStates.has(inputName) ? this._muteStates.get(inputName) : null;
+    }
+
+    /** @returns {{mul: number, db: number}|null} same lazy rule as `isMuted`. */
+    volumeState(inputName) {
+        return this._volumeStates.get(inputName) || null;
+    }
+
+    /**
+     * Populates the mute/volume cache for one input. Nothing calls `GetInputMute`
+     * or `GetInputVolume` for every input on connect — only a key that actually
+     * references that input triggers this, the first time it appears.
+     *
+     * Only ever runs once per input per connection (`_attempted` guards it) —
+     * without that, a key bound to a name OBS doesn't recognise would fire this
+     * again every time it repaints, since a failed lookup never becomes "known".
+     */
+    async refreshInputState(inputName) {
+        if (!this.connected || !inputName || this._attempted.has(inputName)) return;
+        this._attempted.add(inputName);
+        try {
+            const [{ inputMuted }, { inputVolumeMul, inputVolumeDb }] = await Promise.all([
+                this.client.call('GetInputMute', { inputName }),
+                this.client.call('GetInputVolume', { inputName })
+            ]);
+            this._muteStates.set(inputName, inputMuted);
+            this._volumeStates.set(inputName, { mul: inputVolumeMul, db: inputVolumeDb });
+        } catch (err) {
+            this.log.error(`obs: no se pudo leer el estado de "${inputName}": ${err.message}`);
+        }
+    }
+
+    /** @param {string} inputName */
+    async toggleMute(inputName) {
+        if (!this.connected) throw new Error('not connected to OBS');
+        await this.client.call('ToggleInputMute', { inputName });
+        // No hace falta actualizar `_muteStates` acá: OBS siempre emite
+        // `InputMuteStateChanged` en respuesta, y ese es el único lugar que escribe el caché.
+    }
+
+    /** @param {string} inputName @param {number} deltaDb */
+    async adjustVolume(inputName, deltaDb) {
+        if (!this.connected) throw new Error('not connected to OBS');
+        const current = this._volumeStates.get(inputName)?.db
+            ?? (await this.client.call('GetInputVolume', { inputName })).inputVolumeDb;
+        const next = Math.min(26, Math.max(-100, current + deltaDb));
+        await this.client.call('SetInputVolume', { inputName, inputVolumeDb: next });
     }
 }
 

@@ -575,6 +575,83 @@ máquina (no hay datos de mentira acá, ver el comentario en `reply()` de
 reales. `npm run plugin -- --action=sceneSwitch` prueba la acción completa —
 `willAppear`, `keyUp` contra OBS de verdad si está corriendo, `didReceiveSettings`.
 
+## OBS: mutear y controlar volumen
+
+Dos acciones más sobre la misma `Obs` de `plugin/obs.js`: `muteToggle` (tecla)
+y `volumeControl` (dial/`"Knob"`). Las dos apuntan a una **fuente de audio**
+(un `input` del protocolo de OBS — lo que OBS llama "Fuentes" en su panel, no
+solo micrófonos: cualquier fuente con volumen sirve), elegida en su propia
+pantalla de configuración igual que `sceneSwitch` elige una escena.
+
+**No se pide el mute/volumen de todas las fuentes por adelantado.** A
+diferencia de `sceneNames`/`currentScene`, que sí se traen enteros al conectar
+porque son pocos y todos importan, `Obs` solo sabe el estado de una fuente
+puntual cuando alguna tecla o dial realmente la referencia
+(`obs.refreshInputState(inputName)`, llamado desde `ensureAudioKnown()` en
+`plugin/index.js`). Hasta que esa consulta contesta, la tecla/dial se pinta
+como si OBS no estuviera conectado — nunca como "no está muteado" a ciegas.
+
+⚠️ **Un intento fallido de esto entró en un loop infinito de repintado**, y
+vale la pena entender por qué para no repetirlo. El diseño original hacía que
+la propia función de pintado (`paintMute`/`paintVolume`) disparara el fetch y
+se re-llamara a sí misma cuando terminaba:
+
+```js
+// NO: esto entra en loop si el fetch nunca se resuelve en "known" —
+// por ejemplo, una fuente que no existe falla siempre de la misma forma.
+function paintMute(context, settings) {
+    if (!known) obs.refreshInputState(inputName).then(() => paintMute(context, settings));
+    /* ...dibuja... */
+}
+```
+
+Con una fuente inexistente (o mientras OBS tarda), el fetch falla rápido, la
+promesa se resuelve igual (falló, pero resolvió) y el `.then()` vuelve a
+llamar a `paintMute`, que vuelve a ver `!known` y vuelve a pedir el fetch — un
+loop de microtasks tan rápido que saturó el log en milisegundos, verificado
+con `npm run plugin -- --action=muteToggle` contra una fuente que no existe.
+
+La solución tiene dos partes:
+
+1. **`paintMute`/`paintVolume` son puras** — solo leen el caché
+   (`obs.isMuted()`, `obs.volumeState()`) y dibujan. Nunca disparan un fetch.
+2. **`ensureAudioKnown()`** es el único lugar que llama
+   `obs.refreshInputState()`, y solo desde `willAppear`/`didReceiveSettings` (la
+   tecla apareció o cambió de fuente) y desde el evento `connect` (una tecla ya
+   estaba visible antes de que OBS conectara) — nunca desde un repintado.
+3. **`Obs` mismo dedupea por nombre** con un `Set` (`_attempted`): una vez que
+   preguntó por una fuente —le haya contestado bien o mal— no vuelve a
+   preguntar sola. Se limpia solo cuando la lista de fuentes cambia
+   (`_refreshInputs()`, por si la fuente que faltaba recién se creó).
+
+Sin las tres partes juntas no alcanza: solo el dedupe de `Obs` no frena un
+`.then()` encadenado que se re-dispara a sí mismo apenas la promesa
+resuelve (resuelta en no-op sigue siendo resuelta), y solo separar pintado de
+fetch no frena un repintado que sí sigue disparando fetches en cada vuelta.
+
+**El dial**: `Controllers: ["Knob"]` en el manifest, sin `UserTitleEnabled` — el
+dial dibuja toda su franja (`render.volumeDialFace`, 200×100), no hay lugar
+para un título nativo encima. `dialRotate` trae `ticks` (con signo, puede ser
+más de uno por evento en un giro rápido — ver el glosario) y ajusta el volumen
+de a `VOLUME_STEP_DB` (2dB) por tick, en `plugin/index.js`. `dialDown` alterna
+el mute — mismo botón físico, sin necesidad de una segunda acción para eso.
+
+`obs.adjustVolume()` trabaja en dB (`SetInputVolume` con `inputVolumeDb`), no
+en el multiplicador lineal (`inputVolumeMul`): un paso fijo en dB se siente
+parejo en todo el rango, mientras que el mismo paso en `mul` es enorme cerca
+de 0 y casi imperceptible cerca de 1. El rango se clampea a `[-100, 26]`, los
+límites que acepta `SetInputVolume` (documentados en su tipo, no en la guía
+pública). `render.volumeDialFace()` muestra el `fraction` (`mul` clampeado a
+1) como el barrido del gauge — subir por encima de 0dB sigue moviendo el
+número en dB puro, pero el dibujo del gauge se queda lleno en el tope en vez
+de desbordar.
+
+**Probarlo sin el aparato**: `npm run plugin -- --action=muteToggle` (o
+`--action=volumeControl`) — igual que con `sceneSwitch`, cambiá el nombre de
+ejemplo en `SCRIPTS` de `plugin-harness.mjs` por una fuente real de tu OBS
+para ver el mute/volumen moverse de verdad. Sin eso, el log del plugin
+muestra el error de OBS ("No source was found...") y listo, sin loops.
+
 ## Diagnóstico
 
 Casi nada de esto necesita el dispositivo.

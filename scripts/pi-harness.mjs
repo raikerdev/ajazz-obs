@@ -34,6 +34,13 @@ import { PLUGIN_DIR, readManifest } from './paths.mjs';
 
 const require = createRequire(join(PLUGIN_DIR, 'plugin', 'package.json'));
 const { WebSocketServer } = require('ws');
+const { Obs } = require(join(PLUGIN_DIR, 'plugin', 'obs.js'));
+
+// The scene picker talks to the real OBS on this machine, same as the plugin
+// process does — no point faking scene names when the real client is one
+// `require` away and the connection is auto-discovered anyway.
+const obs = new Obs({ info: msg => console.log(`   ${msg}`), error: msg => console.error(`   ${msg}`) });
+obs.start();
 
 const PI_ROOT = join(PLUGIN_DIR, 'propertyInspector');
 const HTTP_PORT = 8099;
@@ -75,13 +82,20 @@ const settingsByAction = new Map();
  * @param {object} payload what the inspector sent
  */
 function reply(action, payload) {
-    if (payload?.type === 'getConfig') {
+    if (payload?.type !== 'getConfig') return undefined;
+
+    if (action === 'sceneSwitch') {
         return {
             type: 'config',
-            settings: settingsByAction.get(action) || { label: 'Demo', step: 1 }
+            settings: settingsByAction.get(action) || { sceneName: '' },
+            scenes: obs.sceneNames,
+            connected: obs.connected
         };
     }
-    return undefined;
+    return {
+        type: 'config',
+        settings: settingsByAction.get(action) || { label: 'Demo', step: 1 }
+    };
 }
 
 /**
@@ -143,8 +157,22 @@ createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ port: WS_PORT, host: '127.0.0.1' });
 
+/** Open sockets showing the scene picker, so an OBS state change can push to them live. */
+const scenePickers = new Set();
+
+for (const event of ['connect', 'disconnect', 'scenes']) {
+    obs.on(event, () => {
+        const payload = { type: 'scenes', scenes: obs.sceneNames, connected: obs.connected };
+        for (const socket of scenePickers) {
+            socket.send(JSON.stringify({ event: 'sendToPropertyInspector', payload }));
+        }
+    });
+}
+
 wss.on('connection', socket => {
     let action = DEFAULT_ACTION;
+
+    socket.on('close', () => scenePickers.delete(socket));
 
     socket.on('message', data => {
         const message = JSON.parse(data.toString());
@@ -154,6 +182,7 @@ wss.on('connection', socket => {
         switch (message.event) {
             case 'registerPropertyInspector':
                 console.log(`\n>> la pantalla se registro como "${message.uuid}"`);
+                if (action === 'sceneSwitch') scenePickers.add(socket);
                 break;
 
             case 'sendToPlugin': {

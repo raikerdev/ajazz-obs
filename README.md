@@ -6,12 +6,25 @@ template oficial `SDNodeJsSDKV2` del
 
 ## Estado actual
 
-Recién configurado, sin funcionalidad de OBS todavía. Lo que hay ahora es la
-identidad del proyecto (nombre, UUID, autor, idiomas) sobre la base del template,
-que trae de fábrica una acción de ejemplo —un contador— para comprobar que el
-entorno funciona en una tecla y en un dial. Esa acción de ejemplo se va a
-reemplazar por las acciones reales de OBS (cambiar de escena, mutear el micro,
-etc.) a medida que se implementen, de a una.
+Primera funcionalidad real: **cambiar de escena**. Al apretar una tecla
+configurada con una escena, OBS pasa a esa escena; la tecla se pinta distinto
+cuando esa escena es la que está al aire — gris en reposo, verde con recuadro
+cuando está al aire.
+
+La tecla dibuja su propia cara (`plugin/render/keyFace.js`, vía `setImage`).
+No hay forma de asignarle un ícono propio desde el Stream Dock — se evaluó
+durante el desarrollo y se descartó a propósito, para mantener esto simple.
+Ver "Por qué `sceneSwitch` dibuja su propia cara" en [dev_doc.md](dev_doc.md)
+si hace falta retomarlo alguna vez.
+
+La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
+contraseña. `plugin/obs.js` los lee solos de la configuración local de
+`obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),
+igual que hace el plugin nativo de Elgato. Solo funciona con OBS en la misma PC
+que el Stream Dock, que es el uso normal.
+
+La acción de ejemplo del template (`counter`) ya se sacó — este plugin solo
+tiene la de escena.
 
 ## Requisitos
 
@@ -72,15 +85,16 @@ com.raikerdev.obs.sdPlugin/
   en.json / es.json / zh_CN.json   Nombres, tooltips y textos de la pantalla
   plugin/
     index.js                       Entry point: las acciones y su cableado
+    obs.js                         Conexión a OBS (auto-descubierta, sin pantalla de config)
     i18n.js                        El texto que se dibuja en las teclas
     render/keyFace.js              El dibujo de las teclas
     dev/devMode.js                 Recarga en caliente del dibujo
     autofile.js                    Instalador (post-build)
     utils/plugin.js                Framework oficial del SDK — NO EDITAR
   propertyInspector/
-    counter/                       La pantalla de configuración del ejemplo
+    sceneSwitch/                   La pantalla de configuración del selector de escena
     utils/                         Framework y Bootstrap oficiales — NO EDITAR
-  static/                          Iconos PNG (generados, todavía los del template)
+  static/                          Iconos PNG (generados con npm run icons)
 scripts/                           Las herramientas de desarrollo
 store/                             Material para la ficha de la tienda
 ```
@@ -89,12 +103,18 @@ Los archivos marcados **NO EDITAR** vienen tal cual del template oficial.
 Mantenerlos intactos hace trivial actualizarlos cuando Mirabox publique una
 versión nueva.
 
+## Iconos
+
+Dibujados desde cero en `scripts/gen-icons.mjs`, sin ningún archivo de imagen
+externo. La marca del plugin es una apertura de cámara de tres aspas —
+inspirada en el logo de OBS, pero redibujada con la paleta y el trazo propios
+del plugin en vez de reusar el ícono real de OBS. El de la acción "Scene" es
+una pantalla con un botón de play — es solo el glifo de la lista de acciones;
+la tecla en sí dibuja su propia cara (ver "Estado actual" arriba).
+
 ## Pendiente
 
-- Reemplazar la acción de ejemplo (`counter`) por las acciones reales de OBS.
-- Definir cómo se conecta el proceso del plugin con OBS (típicamente
-  [obs-websocket](https://github.com/obsproject/obs-websocket)).
-- Iconos propios (`npm run icons`) — hoy siguen siendo los del template.
+- Más acciones de OBS: mutear una fuente, empezar/parar grabación o stream, etc.
 
 ## La documentación
 

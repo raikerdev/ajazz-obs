@@ -2,16 +2,16 @@
   "Name": "OBS Control",
   "Description": "Controlá OBS Studio desde tu Stream Dock.",
   "Category": "OBS",
-  "com.raikerdev.obs.counter": {
-    "Name": "Contador",
-    "Tooltip": "Cuenta hacia arriba al presionar. En un dial, girando. Accion de ejemplo — reemplazala por la tuya."
+  "com.raikerdev.obs.sceneSwitch": {
+    "Name": "Escena",
+    "Tooltip": "Cambia OBS a la escena que elijas."
   },
   "Localization": {
-    "Label": "Etiqueta",
-    "Step": "Paso",
-    "Name it something": "Ponele un nombre",
+    "Scene": "Escena",
     "Connecting...": "Conectando...",
-    "Counting by {step}.": "Cuenta de a {step}.",
-    "Could not reach the plugin.": "No se pudo conectar con el plugin."
+    "Could not reach the plugin.": "No se pudo conectar con el plugin.",
+    "Waiting for OBS...": "Esperando a OBS...",
+    "No scenes found.": "No se encontraron escenas.",
+    "Connected to OBS.": "Conectado a OBS."
   }
 }

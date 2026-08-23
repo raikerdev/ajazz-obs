@@ -1,26 +1,25 @@
 {
   "Actions": [
     {
-      "UUID": "com.raikerdev.obs.counter",
-      "Name": "Counter",
-      "Tooltip": "Counts up when you press it. On a dial, turn it. Demo action — replace it with yours.",
-      "Icon": "static/counter.png",
+      "UUID": "com.raikerdev.obs.sceneSwitch",
+      "Name": "Scene",
+      "Tooltip": "Switches OBS to the scene you choose.",
+      "Icon": "static/sceneSwitch.png",
       "DisableAutomaticStates": true,
       "States": [
         {
-          "Image": "static/counter.png",
+          "Image": "static/sceneSwitch.png",
           "TitleAlignment": "center",
           "FontSize": "10"
         }
       ],
       "Settings": {
-        "label": "",
-        "step": 1
+        "sceneName": ""
       },
-      "Controllers": ["Keypad", "Knob"],
+      "Controllers": ["Keypad"],
       "UserTitleEnabled": true,
       "SupportedInMultiActions": false,
-      "PropertyInspectorPath": "propertyInspector/counter/index.html"
+      "PropertyInspectorPath": "propertyInspector/sceneSwitch/index.html"
     }
   ],
   "SDKVersion": 1,

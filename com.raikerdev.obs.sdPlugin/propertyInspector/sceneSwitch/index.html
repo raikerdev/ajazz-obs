@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8" />
-    <title>Demo Plugin - Counter</title>
+    <title>OBS Control - Scene</title>
     <link href="../utils/bootstrap.min.css" rel="stylesheet">
 </head>
 
@@ -13,13 +13,8 @@
              Every string here needs a key in the Localization block of each
              language file, or it renders as "undefined". -->
         <div class="mb-1">
-            <label class="form-label" for="labelInput">Label</label>
-            <input class="form-control" type="text" id="labelInput" placeholder="Name it something">
-        </div>
-
-        <div class="mb-1">
-            <label class="form-label" for="stepInput">Step</label>
-            <input class="form-control" type="number" id="stepInput" min="1" max="25" step="1">
+            <label class="form-label" for="sceneSelect">Scene</label>
+            <select class="form-select" id="sceneSelect"></select>
         </div>
 
         <div id="status" class="status">Connecting...</div>

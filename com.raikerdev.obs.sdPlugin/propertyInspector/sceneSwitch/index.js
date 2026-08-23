@@ -10,85 +10,85 @@
 // $dom:   static elements, looked up once.
 const $local = true, $back = true, $dom = {
     main: $('.sdpi-wrapper'),
-    label: $('#labelInput'),
-    step: $('#stepInput'),
+    scene: $('#sceneSelect'),
     status: $('#status')
 };
-
-const DEFAULT_STEP = 1;
 
 /**
  * Translates a string built at runtime, which the SDK's walker never sees
  * because it only runs once over the static markup.
  *
- * Falls back to the English source rather than to `undefined`: a missing key
- * should read a bit foreign, not broken. `$lang` arrives asynchronously, so
- * early calls legitimately fall back too.
- *
  * Careful: `t` must not be shadowed. A `.filter(t => …)` anywhere in this file
  * would hide this function inside that callback. Name loop variables `item`.
  *
- * @param {string} text English source, with `{placeholders}`
- * @param {Record<string, string|number>} [vars]
+ * @param {string} text English source
  */
-function t(text, vars) {
-    let out = $lang?.[text] || text;
-    for (const [key, value] of Object.entries(vars || {})) {
-        out = out.split(`{${key}}`).join(value);
-    }
-    return out;
+function t(text) {
+    return $lang?.[text] || text;
 }
 
 /**
  * The AJAZZ host has been observed calling `connectMiraBoxSDSocket` instead of
  * the Elgato name that `utils/action.js` declares. Defining both costs nothing
  * and covers the two spellings seen in the wild.
- *
- * Wrapping the entry point — rather than reacting to the plugin's first reply —
- * is also what lets the form lay itself out the moment the host connects:
- * `action.js` sets `$action` synchronously before opening the socket. Do it any
- * later and the fields stay hidden whenever the plugin is slow to answer.
  */
 const hostConnect = connectElgatoStreamDeckSocket;
 window.connectMiraBoxSDSocket = window.connectElgatoStreamDeckSocket = function (...args) {
     return hostConnect.apply(this, args);
 };
 
+/** The scene this instance has saved, kept locally so a `scenes` push (with no settings) does not lose it. */
+let savedScene = '';
+
 function setStatus(text, isError = false) {
     $dom.status.textContent = text;
     $dom.status.classList.toggle('error', isError);
 }
 
-/** Mirrors the saved settings onto the controls. */
-function restore(settings) {
-    $dom.label.value = settings?.label || '';
-    // `??` and not `||`: 0 is not a valid step here, but in your plugin it may
-    // well be a valid value, and `||` would silently replace it.
-    $dom.step.value = settings?.step ?? DEFAULT_STEP;
+function renderScenes(scenes) {
+    $dom.scene.innerHTML = '';
+    for (const name of scenes) {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        $dom.scene.appendChild(option);
+    }
+    if (savedScene && scenes.includes(savedScene)) $dom.scene.value = savedScene;
 }
 
-/** Persists the current state of the controls through the host. */
+/** @param {{settings?: object, scenes?: string[], connected: boolean}} state */
+function applyState({ settings, scenes, connected }) {
+    if (settings) savedScene = settings.sceneName || '';
+    renderScenes(scenes || []);
+    $dom.scene.disabled = !connected || !(scenes || []).length;
+
+    if (!connected) setStatus(t('Waiting for OBS...'), true);
+    else if (!scenes?.length) setStatus(t('No scenes found.'), true);
+    else setStatus(t('Connected to OBS.'));
+}
+
+/** Persists the chosen scene through the host. `change`, not `input`: a select fires `change` on pick anyway. */
 function save() {
-    const step = Math.min(25, Math.max(1, Number($dom.step.value) || DEFAULT_STEP));
-    $websocket.saveData({ label: $dom.label.value.trim(), step });
-    setStatus(t('Counting by {step}.', { step }));
+    savedScene = $dom.scene.value;
+    if (!savedScene) return;
+    $websocket.saveData({ sceneName: savedScene });
 }
 
-// `change` and not `input`: typing "15" would otherwise save "1" on the way.
-$dom.label.addEventListener('change', save);
-$dom.step.addEventListener('change', save);
+$dom.scene.addEventListener('change', save);
 
 const $propEvent = {
     didReceiveGlobalSettings() { },
 
     didReceiveSettings({ settings }) {
-        if (settings) restore(settings);
+        if (settings) {
+            savedScene = settings.sceneName || '';
+            if (savedScene) $dom.scene.value = savedScene;
+        }
     },
 
     sendToPropertyInspector(payload) {
-        if (payload?.type !== 'config') return;
-        restore(payload.settings);
-        setStatus(t('Counting by {step}.', { step: payload.settings?.step ?? DEFAULT_STEP }));
+        if (payload?.type === 'config') applyState(payload);
+        else if (payload?.type === 'scenes') applyState({ scenes: payload.scenes, connected: payload.connected });
     }
 };
 

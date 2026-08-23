@@ -321,8 +321,8 @@ atributo **no hace nada** — los selects quedan blancos sobre el panel oscuro.
 Todo el tema oscuro va como override en el `<style>` del html.
 
 El estilo de la casa está escrito como comentario dentro de
-`propertyInspector/counter/index.html`, y cualquier control que agregues después
-debería respetarlo para no desentonar:
+`propertyInspector/sceneSwitch/index.html`, y cualquier control que agregues
+después debería respetarlo para no desentonar:
 
 ```
 panel   #2d2d2d   field    #3d3d3d   (el campo va más claro que el panel)
@@ -421,6 +421,50 @@ la categoría, 128px para el plugin y 480px para el avatar de la tienda. Es la
 misma definición las tres veces: no hay un archivo de arte suelto que se pueda
 quedar viejo.
 
+**El glifo de `mark()` es una apertura de cámara de tres aspas** — el mismo
+lenguaje visual que usa el logo real de OBS (círculo con tres aspas curvas,
+tipo iris) para decir "esto es una herramienta de cámara/grabación". No es una
+copia: acá van tres triángulos barridos en sentido horario (`triangle()` +
+`polar()`, nuevos en este script) sobre el degradado propio del plugin
+(`INDIGO`→`DEEP`), con un punto central en el teal de la marca en vez del
+círculo negro liso de OBS. La idea es que se lea como "funciona con OBS", no
+como el ícono de OBS.
+
+El ícono de cada acción va aparte y **tiene que representar lo que la acción
+hace**, no ser un glifo abstracto — el de `sceneSwitch` es literalmente una
+pantalla con un botón de play. Es un único ícono fijo (`static/sceneSwitch.png`):
+la tecla en sí no lo usa para nada dinámico, porque la dibuja ella misma (ver
+abajo) — es solo el glifo de la lista de acciones y el valor por defecto antes
+del primer `setImage`.
+
+### Por qué `sceneSwitch` dibuja su propia cara (y no usa íconos personalizados)
+
+Se evaluaron otros dos diseños para esto en una sesión de trabajo, buscando
+que el usuario pudiera asignarle un ícono propio a la tecla. Ninguno quedó:
+`setImage` en cada repintado pisaba cualquier ícono que el usuario asignara a
+mano desde el Stream Dock; la alternativa con dos `States` nativos (sin
+`setImage`) sí dejaba asignar un ícono por estado, pero solo con un truco nada
+obvio (forzar la tecla a cada estado antes de asignar) y el usuario decidió
+que no valía la complejidad. **Se volvió a como estaba al principio a
+propósito, para no complicar más esto** — si en algún momento se quiere
+retomar la personalización de ícono, el diseño con dos `States` ya se probó y
+funciona (ver el historial de git / `claude_context.md`), pero no es lo que
+hay hoy.
+
+Lo que hay:
+
+- `plugin/index.js`, función `paintScene()`: llama `setImage(context, ...)` en
+  cada `willAppear` y en cada cambio de estado de OBS, con
+  `render.sceneKeyFace()` (o `render.unconfiguredFace()` si no hay escena
+  elegida).
+- `render.sceneKeyFace()` (`plugin/render/keyFace.js`) dibuja una tarjeta:
+  nombre de la escena centrado, gris cuando no está al aire, **verde con
+  recuadro** cuando sí — más un punto de estado en la esquina (apagado si OBS
+  no está conectado).
+- El manifest declara un solo `State` (`DisableAutomaticStates: true`, aunque
+  con un solo estado no cambia nada en la práctica — se dejó así por si en
+  algún momento hace falta más de uno).
+
 Hay **dos desvíos deliberados** respecto del
 [Style Guide](https://sdk.key123.vip/en/guide/style-guide.html) oficial:
 
@@ -432,6 +476,61 @@ Hay **dos desvíos deliberados** respecto del
 
 Vale decidir de antemano si preferís cumplir la guía desde el arranque, por si la
 revisión de la tienda lo objeta.
+
+## OBS: conexión automática
+
+`plugin/obs.js` es lo que habla con OBS. No hay pantalla para poner IP, puerto ni
+contraseña del websocket — el módulo los lee solo, como hace el plugin nativo de
+Elgato.
+
+**Cómo funciona**: `obs-websocket` (el que trae OBS 28+ integrado, sin instalar
+nada aparte) escribe su propio puerto y contraseña en un archivo local apenas
+arranca:
+
+```
+%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json
+```
+
+Claves relevantes: `server_port`, `auth_required`, `server_password` (texto
+plano). `plugin/obs.js` relee este archivo en cada intento de conexión — así
+agarra un puerto o contraseña que cambiaron sin que haga falta reiniciar el
+plugin — y se conecta a `ws://127.0.0.1:<puerto>` con
+[`obs-websocket-js`](https://github.com/obs-websocket-community-projects/obs-websocket-js).
+
+⚠️ **Esta ruta no está documentada públicamente por OBS**, se verificó leyendo el
+código fuente de `obs-websocket` (`Config.cpp`, que arma la ruta con
+`obs_module_config_path("config.json")`) y la implementación de
+`obs_module_get_config_path` en `libobs`. Si una versión futura de OBS la mueve,
+`CONFIG_PATH` en `plugin/obs.js` es el único lugar que hay que tocar.
+
+**Por qué funciona sin pedir nada**: el Stream Dock y OBS corren en la misma PC
+en el uso normal (streaming), así que el plugin nunca necesita salir a la red a
+buscar la IP — siempre es `127.0.0.1`. Si OBS estuviera en otra máquina esto no
+alcanzaría, pero ese no es el caso de uso que este plugin cubre.
+
+**Reconexión**: si OBS está cerrado, o se cierra durante la sesión, `Obs`
+reintenta solo cada 5 segundos (`RETRY_MS`), sin tirar el proceso del plugin ni
+llenar el log de una línea por intento — solo loguea una vez por racha de
+fallos, y otra vez cuando conecta.
+
+**Estado que expone** (leído directamente por `plugin/index.js`, no hay getters):
+`obs.connected`, `obs.sceneNames` (nombres, no objetos — ver la nota del
+reverse abajo) y `obs.currentScene`. Eventos: `connect`, `disconnect`, `scenes`,
+`sceneChange`.
+
+⚠️ **`GetSceneList` devuelve las escenas en el orden opuesto al panel de OBS**
+(por diseño — índice 0 es la de más abajo — ver
+[obsproject/obs-websocket#1034](https://github.com/obsproject/obs-websocket/issues/1034)).
+`obs.js` hace `.reverse()` en las dos rutas donde llegan escenas
+(`GetSceneList` y el evento `SceneListChanged`) para que la lista se vea en el
+mismo orden que en OBS. Si algún día se agrega otra llamada que devuelva
+escenas, necesita el mismo `.reverse()`.
+
+**Probarlo sin el aparato**: `npm run pi` conecta contra la OBS real de la
+máquina (no hay datos de mentira acá, ver el comentario en `reply()` de
+`pi-harness.mjs`), así que abrir la pantalla de "Scene" ya muestra las escenas
+reales. `npm run plugin -- --action=sceneSwitch` prueba la acción completa —
+`willAppear`, `keyUp` contra OBS de verdad si está corriendo, `didReceiveSettings`.
 
 ## Diagnóstico
 
@@ -446,7 +545,11 @@ lo único que se puede leer de un data URI.
 
 Es la respuesta más rápida a "¿mi acción llegó a dispararse?". Corre las
 **fuentes**, no el bundle, así que no hay que recompilar entre intentos.
-`--dial` prueba la cara del dial.
+`--action=<uuid-o-índice>` elige qué acción manda — por defecto la primera del
+manifest — usando el último segmento del UUID (`--action=sceneSwitch`) o la
+posición (`--action=1`). Cada acción tiene su propio guion en `SCRIPTS`, dentro
+del script; con una sola acción en el manifest el flag es casi decorativo, pero
+queda listo para cuando haya una segunda.
 
 ### `npm run pi` — trabajar la pantalla de configuración
 
@@ -459,6 +562,10 @@ de verdad.
 ⚠️ **`reply()` en el arnés tiene que contestar lo mismo que tu plugin.** Si se
 desincronizan, la pantalla anda en el navegador y falla en el aparato, que es la
 peor forma de fallar. Ya pasó.
+
+Para la pantalla de "Scene" el arnés no inventa datos: importa `plugin/obs.js`
+tal cual y se conecta a la OBS real de la máquina, así que lo que se ve en el
+navegador son las escenas de verdad — ver "OBS: conexión automática" arriba.
 
 ### `npm run faces` — ver las caras
 

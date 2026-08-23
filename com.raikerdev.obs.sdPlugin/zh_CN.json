@@ -2,16 +2,16 @@
   "Name": "OBS Control",
   "Description": "通过 Stream Dock 控制 OBS Studio。",
   "Category": "OBS",
-  "com.raikerdev.obs.counter": {
-    "Name": "计数器",
-    "Tooltip": "按下即累加，放在旋钮上可以旋转调节。这是示例动作，请替换成你自己的。"
+  "com.raikerdev.obs.sceneSwitch": {
+    "Name": "场景",
+    "Tooltip": "切换 OBS 到你选择的场景。"
   },
   "Localization": {
-    "Label": "标签",
-    "Step": "步进",
-    "Name it something": "起个名字",
+    "Scene": "场景",
     "Connecting...": "正在连接...",
-    "Counting by {step}.": "每次增加 {step}。",
-    "Could not reach the plugin.": "无法连接到插件。"
+    "Could not reach the plugin.": "无法连接到插件。",
+    "Waiting for OBS...": "正在等待 OBS...",
+    "No scenes found.": "未找到场景。",
+    "Connected to OBS.": "已连接到 OBS。"
   }
 }

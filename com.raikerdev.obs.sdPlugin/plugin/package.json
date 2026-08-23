@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "log4js": "^6.9.1",
+    "obs-websocket-js": "^5.0.8",
     "ws": "^8.18.0"
   },
   "devDependencies": {

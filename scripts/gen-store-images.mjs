@@ -44,9 +44,11 @@ const HEIGHT = 1080;
 
 /** Which inspector to photograph, and what to fill it with. */
 const PANEL_PAGE = manifest.Actions[0].PropertyInspectorPath;
+const PANEL_SCENES = ['Starting Soon', 'Gameplay', 'Just Chatting', 'BRB'];
 const PANEL_EDITS = [
-    ['id="labelInput" placeholder="Name it something"', 'id="labelInput" value="Downloads"'],
-    ['id="stepInput" min="1" max="25" step="1"', 'id="stepInput" min="1" max="25" step="1" value="1"']
+    ['<select class="form-select" id="sceneSelect"></select>',
+        `<select class="form-select" id="sceneSelect">${PANEL_SCENES
+            .map(name => `<option${name === 'Gameplay' ? ' selected' : ''}>${name}</option>`).join('')}</select>`]
 ];
 
 // ---------------------------------------------------------------------------
@@ -101,8 +103,8 @@ const COPY = {
         chips: ['Windows', 'Free and open source'],
 
         actionsTitle: 'What it does',
-        actionsSub: 'Drag one onto a dial or a key, set it up, done.',
-        captions: ['On a key', 'On a dial', 'Before setup'],
+        actionsSub: 'Drag it onto a key, pick a scene, done.',
+        captions: ['Live now', 'Configured', 'Before setup'],
 
         setupTitle: 'Setup is one panel.',
         setupSub: 'Choosing saves — there is no save button.',
@@ -120,8 +122,8 @@ const COPY = {
         chips: ['Windows', '免费开源'],
 
         actionsTitle: '它能做什么',
-        actionsSub: '拖到旋钮或按键上，配置好，就可以用了。',
-        captions: ['在按键上', '在旋钮上', '配置之前'],
+        actionsSub: '拖到按键上，选一个场景，就可以用了。',
+        captions: ['正在直播', '已配置', '配置之前'],
 
         setupTitle: '配置只有一个面板。',
         setupSub: '选中即保存，没有保存按钮。',
@@ -216,8 +218,6 @@ function tile(svg, width) {
 // Las imagenes
 // ---------------------------------------------------------------------------
 
-const SAMPLE = { label: 'Downloads', value: 42, max: 100 };
-
 function hero(copy) {
     return page(`
     ${markImage()}
@@ -227,9 +227,9 @@ function hero(copy) {
       <p class="sub" style="max-width:1080px">${copy.tagline}</p>
     </div>
     <div class="row" style="gap:52px; align-items:center">
-      ${tile(face.counterFace(SAMPLE, 'dial'), 600)}
-      ${tile(face.counterFace(SAMPLE, 'key'), 240)}
-      ${tile(face.counterFace({ ...SAMPLE, value: 7 }, 'key'), 240)}
+      ${tile(face.sceneKeyFace({ name: 'Gameplay', active: true, connected: true }), 320)}
+      ${tile(face.sceneKeyFace({ name: 'Just Chatting', active: false, connected: true }), 320)}
+      ${tile(face.sceneKeyFace({ name: 'BRB', active: false, connected: true }), 320)}
     </div>
     <div class="footer">
       <div class="chips">${copy.chips.map(c => `<div class="chip">${c}</div>`).join('')}</div>
@@ -239,9 +239,9 @@ function hero(copy) {
 
 function actions(copy) {
     const cards = [
-        [face.counterFace(SAMPLE, 'key'), 300, false],
-        [face.counterFace(SAMPLE, 'dial'), 600, true],
-        [face.unconfiguredFace('Not set', 'key'), 300, false]
+        [face.sceneKeyFace({ name: 'Gameplay', active: true, connected: true }), 300, false],
+        [face.sceneKeyFace({ name: 'Just Chatting', active: false, connected: true }), 300, false],
+        [face.unconfiguredFace('Not set'), 300, false]
     ].map(([svg, width], i) => `
       <div style="width:${width}px">
         ${tile(svg, width)}
@@ -289,7 +289,7 @@ function settingsPanel(lang) {
 
     markup = markup.replace(
         '<div id="status" class="status">Connecting...</div>',
-        `<div id="status" class="status">${strings['Counting by {step}.'].replace('{step}', '1')}</div>`
+        `<div id="status" class="status">${strings['Connected to OBS.']}</div>`
     );
 
     // El resto del texto estatico se traduce igual que lo haria el SDK: nodo de

@@ -32,7 +32,6 @@ const TRACK = '#3D4048';
 const ACCENT = '#2DBEB9';
 const LEVEL = '#35C759';
 const TICK = '#55585F';
-const SCOPE = '#9BA1AB';
 
 /** Sweep of the gauge, in degrees clockwise from twelve o'clock. */
 const GAUGE_FROM = -115;
@@ -154,54 +153,8 @@ function toDataUri(svg) {
 }
 
 // ---------------------------------------------------------------------------
-// Las caras. Estas son del ejemplo: borralas y escribi las tuyas.
+// Las caras. Escribí las tuyas acá, usando las primitivas de arriba.
 // ---------------------------------------------------------------------------
-
-/** Square key: the label, the number, and a bar underneath. */
-function counterKeyFace({ label, value, max }) {
-    const L = LAYOUTS.key;
-
-    return `${open(L)}
-  <text x="72" y="46" fill="${DIM}" font-family="sans-serif" font-size="17"
-        text-anchor="middle">${xml(clip(label, 13))}</text>
-  <text x="72" y="94" fill="${TEXT}" font-family="sans-serif" font-size="42"
-        font-weight="bold" text-anchor="middle">${value}</text>
-  ${bar(16, L.w - 32, 116, 8, value / max)}
-</svg>`;
-}
-
-/**
- * Wide surface above a dial: a header with the label, and under it the gauge on
- * the left with the reading on the right.
- */
-function counterDialFace({ label, value, max }) {
-    const L = LAYOUTS.dial;
-    const right = L.w - 12;
-    const room = right - 12 - approxWidth(`${max}`, 15) - 8;
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">
-  <rect width="${L.w}" height="${L.h}" fill="${PLATE}" />
-  <rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
-        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${CARD}" />
-  <text x="12" y="28" fill="${TEXT}" font-family="sans-serif" font-size="19"
-        font-weight="bold">${xml(clip(label, Math.max(4, Math.floor(room / (19 * 0.58)))))}</text>
-  <text x="${right}" y="28" fill="${SCOPE}" font-family="sans-serif" font-size="15"
-        text-anchor="end">/ ${max}</text>
-  ${gauge(64, 80, value / max)}
-  <text x="${right - 5}" y="82" fill="${TEXT}" font-family="sans-serif" font-size="36"
-        font-weight="900" text-anchor="end">${value}</text>
-</svg>`;
-}
-
-/**
- * @param {{label: string, value: number, max: number}} state
- * @param {'key'|'dial'} [surface] where it will be shown
- * @returns {string} an SVG document
- */
-function counterFace(state, surface = 'key') {
-    return surface === 'dial' ? counterDialFace(state) : counterKeyFace(state);
-}
 
 /**
  * Face shown when the action has nothing set up yet.
@@ -210,26 +163,40 @@ function counterFace(state, surface = 'key') {
  * that says what it is missing is a support ticket you never receive. The
  * message arrives already translated — this module holds no text.
  */
-function unconfiguredFace(message, surface = 'key') {
-    const isDial = surface === 'dial';
-    const L = isDial ? LAYOUTS.dial : LAYOUTS.key;
+function unconfiguredFace(message) {
+    const L = LAYOUTS.key;
     const cx = L.w / 2;
-    const card = isDial
-        ? `<rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
-        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${CARD}" />`
-        : '';
-    const markY = isDial ? 38 : 60;
-    const textY = isDial ? 82 : 118;
-    const r = isDial ? 18 : 26;
-    const stroke = isDial ? 5 : 7;
+    const markY = 60;
+    const textY = 118;
+    const r = 26;
+    const stroke = 7;
 
     return `${open(L)}
-  ${card}
   <circle cx="${cx}" cy="${markY}" r="${r}" fill="none" stroke="${DIM}" stroke-width="${stroke}" />
   <rect x="${cx - stroke / 2}" y="${markY - r - stroke}" width="${stroke}" height="${r * 0.7}"
         rx="${stroke / 2}" fill="${DIM}" />
   <text x="${cx}" y="${textY}" fill="${DIM}" font-family="sans-serif" font-size="18"
         text-anchor="middle">${xml(message)}</text>
+</svg>`;
+}
+
+/**
+ * Scene-switch button. Just a name and a status dot in the corner — green when
+ * this is the scene OBS has live right now, dim when OBS is not reachable.
+ */
+function sceneKeyFace({ name, active, connected }) {
+    const L = LAYOUTS.key;
+    const dotColor = !connected ? DIM : (active ? LEVEL : TRACK);
+    const cardColor = active && connected ? '#1F3A2C' : CARD;
+    const textColor = connected ? TEXT : DIM;
+
+    return `${open(L)}
+  <rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
+        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${cardColor}"
+        ${active && connected ? `stroke="${LEVEL}" stroke-width="2"` : ''} />
+  <circle cx="${L.w - 18}" cy="18" r="5" fill="${dotColor}" />
+  <text x="${L.w / 2}" y="${L.h / 2 + 8}" fill="${textColor}" font-family="sans-serif"
+        font-size="18" font-weight="bold" text-anchor="middle">${xml(clip(name, 12))}</text>
 </svg>`;
 }
 
@@ -263,7 +230,7 @@ function calibrationFace(surface = 'key') {
 }
 
 module.exports = {
-    counterFace,
+    sceneKeyFace,
     unconfiguredFace,
     calibrationFace,
     toDataUri,

@@ -85,6 +85,26 @@ function roundedRect(x, y, left, top, right, bottom, radius) {
     return dist(x, y, cx, cy) <= radius;
 }
 
+/** `deg` measured clockwise from twelve o'clock, same convention as `plugin/render/keyFace.js`. */
+function polar(cx, cy, r, deg) {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
+}
+
+function triSign(px, py, ax, ay, bx, by) {
+    return (px - bx) * (ay - by) - (ax - bx) * (py - by);
+}
+
+/** Point-in-triangle, for the aperture blades — a coverage function is just this plus a shape. */
+function triangle(x, y, [ax, ay], [bx, by], [cx, cy]) {
+    const d1 = triSign(x, y, ax, ay, bx, by);
+    const d2 = triSign(x, y, bx, by, cx, cy);
+    const d3 = triSign(x, y, cx, cy, ax, ay);
+    const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+    const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(hasNeg && hasPos);
+}
+
 // ---------------------------------------------------------------------------
 // Rasteriser
 // ---------------------------------------------------------------------------
@@ -172,50 +192,64 @@ function render(size, layers, samples = 4) {
 const PLATE = [DARK, (x, y) => roundedRect(x, y, 0.02, 0.02, 0.98, 0.98, 0.20)];
 
 /**
- * The demo action's icon: a dial with the pointer at twelve o'clock.
+ * The scene-switch action's icon: a screen with a "go live" play mark on it —
+ * what pressing the key actually does, not an abstract glyph.
  *
- * Yours goes here. The vocabulary is small on purpose — `circle`, `ring`,
- * `capsule` and `roundedRect` cover most glyphs, and anything you can express as
- * "is this point inside?" works. Look at the result with `npm run icons`; a
+ * The vocabulary is small on purpose — `circle`, `ring`, `capsule`,
+ * `roundedRect` and `triangle` cover most glyphs, and anything you can express
+ * as "is this point inside?" works. Look at the result with `npm run icons`; a
  * glyph that reads at 72px usually survives the action list too.
  */
-const COUNTER = [
+const SCENE_SWITCH = [
     PLATE,
-    [TEAL, (x, y) => ring(x, y, 0.5, 0.5, 0.30, 0.06)],
-    [WHITE, (x, y) => capsule(x, y, 0.5, 0.22, 0.5, 0.40, 0.042)],
-    [WHITE, (x, y) => circle(x, y, 0.5, 0.5, 0.09)]
+    // Bezel, then the screen itself inset inside it.
+    [WHITE, (x, y) => roundedRect(x, y, 0.16, 0.20, 0.84, 0.68, 0.06)],
+    [DARK, (x, y) => roundedRect(x, y, 0.205, 0.245, 0.795, 0.635, 0.04)],
+    [TEAL, (x, y) => roundedRect(x, y, 0.22, 0.26, 0.78, 0.62, 0.035)],
+    // Stand, so it reads as a monitor and not a plain rectangle.
+    [WHITE, (x, y) => capsule(x, y, 0.5, 0.68, 0.5, 0.78, 0.028)],
+    [WHITE, (x, y) => roundedRect(x, y, 0.38, 0.80, 0.62, 0.85, 0.02)],
+    // The play mark: "this is the scene that goes live".
+    [WHITE, (x, y) => triangle(x, y, [0.415, 0.345], [0.415, 0.535], [0.605, 0.44])]
 ];
 
 /**
- * The brand mark: three faders set to different levels on a gradient plate.
+ * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
+ * own logo uses for "this is a camera/recording tool" — drawn from scratch in
+ * this plugin's own gradient and teal accent rather than reusing OBS's actual
+ * mark, so it reads as "works with OBS", not as OBS's own icon.
  *
- * Drawn from the same primitives as everything else, so the one design serves
- * three sizes at once — 48px for the category, 128px for the plugin and 480px
- * for the store avatar — with no separate artwork to keep in step.
- *
- * The track below each cap lights up teal, which is the same "this is the level"
- * language the key faces speak. Anything more detailed disappears at 48px.
+ * Three overlapping triangular blades swept clockwise around the centre, on
+ * the brand's gradient plate. Drawn from the same primitives as everything
+ * else, so the one design serves three sizes at once — 48px for the category,
+ * 128px for the plugin and 480px for the store avatar — with no separate
+ * artwork to keep in step. Solid blades were chosen over a thin outline
+ * because anything more detailed disappears at 48px.
  *
  * @param {number} inset margin around the plate; the app's action list needs the
  *                       breathing room, the store avatar wants the frame filled
  */
 function mark({ inset = 0.06, radius = 0.22 } = {}) {
-    const CAPS = [[0.30, 0.61], [0.50, 0.37], [0.70, 0.51]];
-    const TOP = 0.24;
-    const BOTTOM = 0.76;
+    const cx = 0.5, cy = 0.5;
     const layers = [
         [gradient(INDIGO, DEEP), (x, y) => roundedRect(x, y, inset, inset, 1 - inset, 1 - inset, radius)]
     ];
 
-    for (const [cx] of CAPS) {
-        layers.push([WHITE, (x, y) => capsule(x, y, cx, TOP, cx, BOTTOM, 0.032), 0.35]);
+    // Each blade is a quad (as two triangles) swept clockwise from a point near
+    // the centre out to the rim — the "twist" is what reads as an iris rather
+    // than a plain pinwheel.
+    for (let i = 0; i < 3; i++) {
+        const base = i * 120;
+        const a = polar(cx, cy, 0.09, base - 6);
+        const b = polar(cx, cy, 0.10, base + 34);
+        const c = polar(cx, cy, 0.37, base + 58);
+        const d = polar(cx, cy, 0.37, base + 18);
+        layers.push([WHITE, (x, y) => triangle(x, y, a, b, c)]);
+        layers.push([WHITE, (x, y) => triangle(x, y, a, c, d)]);
     }
-    for (const [cx, cy] of CAPS) {
-        layers.push([TEAL, (x, y) => capsule(x, y, cx, cy, cx, BOTTOM, 0.032)]);
-    }
-    for (const [cx, cy] of CAPS) {
-        layers.push([WHITE, (x, y) => roundedRect(x, y, cx - 0.085, cy - 0.055, cx + 0.085, cy + 0.055, 0.05)]);
-    }
+    // The aperture's opening, in the brand's teal instead of OBS's plain black.
+    layers.push([TEAL, (x, y) => circle(x, y, cx, cy, 0.11)]);
+
     return layers;
 }
 
@@ -232,7 +266,7 @@ mkdirSync(outDir, { recursive: true });
 const ICONS = [
     ['plugin', 128, BADGE],
     ['category', 48, BADGE],
-    ['counter', 72, COUNTER]
+    ['sceneSwitch', 72, SCENE_SWITCH]
 ];
 
 for (const [name, size, layers] of ICONS) {

@@ -39,21 +39,17 @@ function buildPage() {
     const sections = [];
 
     const samples = [
-        { label: 'Counter', value: 0, max: 100 },
-        { label: 'Counter', value: 7, max: 100 },
-        { label: 'Un nombre largo', value: 42, max: 100 },
-        { label: 'Counter', value: 100, max: 100 }
+        { name: 'Gameplay', active: true, connected: true },
+        { name: 'Just Chatting', active: false, connected: true },
+        { name: 'Un nombre de escena largo', active: false, connected: true },
+        { name: 'Gameplay', active: true, connected: false }
     ];
 
-    sections.push(['Tecla — cuadrada, 144x144',
-        samples.map(s => card(R.counterFace(s, 'key'), `${s.value}`)).join('')]);
-
-    sections.push(['Dial — la franja sobre el encoder, 200x100',
-        samples.map(s => card(R.counterFace(s, 'dial'), `${s.value}`, true)).join('')]);
+    sections.push(['Selector de escena — tecla cuadrada, 144x144',
+        samples.map(s => card(R.sceneKeyFace(s), s.connected ? (s.active ? 'al aire' : 'configurada') : 'OBS desconectado')).join('')]);
 
     sections.push(['Sin configurar', [
-        card(R.unconfiguredFace('Not set', 'key'), 'tecla'),
-        card(R.unconfiguredFace('Not set', 'dial'), 'dial', true)
+        card(R.unconfiguredFace('Not set'), 'tecla')
     ].join('')]);
 
     sections.push(['Calibracion — para medir la proporcion real del panel', [

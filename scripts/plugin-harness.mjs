@@ -30,27 +30,37 @@ const { WebSocketServer } = require('ws');
 
 const PORT = 8103;
 const manifest = readManifest();
-const ACTION = manifest.Actions[0].UUID;
 const CONTEXT = 'harness-context';
 
 /** Pausa entre eventos, para que se lea la respuesta de cada uno. */
 const GAP_MS = 350;
 
 /**
- * `controller` es lo unico que dice si la accion esta en una tecla o en un dial,
- * y solo viene en `willAppear`. Cambialo a "Knob" para probar la cara del dial.
+ * Que accion probar. Por indice (`--action=1`) o por el ultimo segmento del UUID
+ * (`--action=sceneSwitch`). Sin flag, la primera del manifest. Con una sola
+ * accion en el manifest esto es casi decorativo, pero queda listo para cuando
+ * haya una segunda.
  */
-const CONTROLLER = process.argv.includes('--dial') ? 'Knob' : 'Keypad';
+const actionArg = process.argv.find(arg => arg.startsWith('--action='))?.split('=')[1];
+const actionIndex = actionArg
+    ? Math.max(0, manifest.Actions.findIndex((action, i) =>
+        String(i) === actionArg || action.UUID.split('.').pop() === actionArg))
+    : 0;
+const ACTION = manifest.Actions[actionIndex].UUID;
 
-const SCRIPT = [
-    ['willAppear', { settings: { label: 'Demo', step: 5 }, controller: CONTROLLER, coordinates: { column: 0, row: 0 } }],
-    ['keyUp', { settings: { label: 'Demo', step: 5 } }],
-    ['keyUp', { settings: { label: 'Demo', step: 5 } }],
-    ['dialRotate', { settings: { label: 'Demo', step: 5 }, ticks: 3, pressed: false }],
-    ['dialDown', { settings: { label: 'Demo', step: 5 } }],
-    // Sin label la cara tiene que decir que no esta configurada.
-    ['didReceiveSettings', { settings: { label: '', step: 5 } }]
-];
+/** Cada accion tiene su propio Settings de ejemplo — no hay uno generico que sirva para todas. */
+const SCRIPTS = {
+    sceneSwitch: [
+        ['willAppear', { settings: { sceneName: 'Test Scene' }, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
+        // 'Test Scene' no existe en tu OBS real, asi que esto tiene que dar showAlert
+        // (o showOk, si por casualidad tenes una escena con ese nombre) segun el
+        // log del plugin. Para probar con una escena que sí existe, cambiá este
+        // nombre por uno real de tu OBS.
+        ['keyUp', { settings: { sceneName: 'Test Scene' } }],
+        ['didReceiveSettings', { settings: { sceneName: '' } }]
+    ]
+};
+const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];
 
 const info = JSON.stringify({
     application: {
@@ -100,7 +110,7 @@ wss.on('connection', socket => {
 });
 
 console.log(`Lanzando ${manifest.Name} contra un host simulado en el puerto ${PORT}`);
-console.log(`Accion: ${ACTION}  ·  superficie: ${CONTROLLER === 'Knob' ? 'dial' : 'tecla'}\n`);
+console.log(`Accion: ${ACTION}\n`);
 
 // Los argumentos son posicionales y asi los lee utils/plugin.js: argv[3] port,
 // argv[5] pluginUUID, argv[7] registerEvent, argv[9] info.

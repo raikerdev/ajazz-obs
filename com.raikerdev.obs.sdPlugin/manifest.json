@@ -1,0 +1,48 @@
+{
+  "Actions": [
+    {
+      "UUID": "com.raikerdev.obs.counter",
+      "Name": "Counter",
+      "Tooltip": "Counts up when you press it. On a dial, turn it. Demo action — replace it with yours.",
+      "Icon": "static/counter.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/counter.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {
+        "label": "",
+        "step": 1
+      },
+      "Controllers": ["Keypad", "Knob"],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/counter/index.html"
+    }
+  ],
+  "SDKVersion": 1,
+  "Author": "RaikerDev",
+  "Name": "OBS Control",
+  "Description": "Control OBS Studio from your Stream Dock.",
+  "Icon": "static/plugin.png",
+  "Category": "OBS",
+  "CategoryIcon": "static/category.png",
+  "Version": "1.0.0",
+  "URL": "https://github.com/raikerdev/ajazz-obs",
+  "CodePathWin": "plugin/index.js",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "3.10.188.226"
+  },
+  "Nodejs": {
+    "Version": "20"
+  }
+}

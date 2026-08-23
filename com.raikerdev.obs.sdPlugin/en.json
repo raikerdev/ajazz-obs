@@ -1,0 +1,17 @@
+{
+  "Name": "OBS Control",
+  "Description": "Control OBS Studio from your Stream Dock.",
+  "Category": "OBS",
+  "com.raikerdev.obs.counter": {
+    "Name": "Counter",
+    "Tooltip": "Counts up when you press it. On a dial, turn it. Demo action — replace it with yours."
+  },
+  "Localization": {
+    "Label": "Label",
+    "Step": "Step",
+    "Name it something": "Name it something",
+    "Connecting...": "Connecting...",
+    "Counting by {step}.": "Counting by {step}.",
+    "Could not reach the plugin.": "Could not reach the plugin."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "streamdock-obs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stream Dock plugin to control OBS Studio.",
+  "type": "module",
+  "scripts": {
+    "deps": "node scripts/plugin-npm.mjs install",
+    "build": "node scripts/plugin-npm.mjs run build",
+    "install-plugin": "npm run build",
+    "icons": "node scripts/gen-icons.mjs",
+    "store": "node scripts/gen-store-images.mjs",
+    "package": "node scripts/package.mjs",
+    "dev:on": "node scripts/dev-mode.mjs on",
+    "dev:calibrate": "node scripts/dev-mode.mjs calibrate",
+    "dev:off": "node scripts/dev-mode.mjs off",
+    "pi": "node scripts/pi-harness.mjs",
+    "plugin": "node scripts/plugin-harness.mjs",
+    "faces": "node scripts/face-preview.mjs"
+  }
+}

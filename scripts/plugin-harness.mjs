@@ -81,6 +81,14 @@ const SCRIPTS = {
         // Apretar el dial silencia/reactiva, igual que la tecla de muteToggle.
         ['dialDown', { settings: { inputName: 'Mic/Aux' } }],
         ['didReceiveSettings', { settings: { inputName: '' } }]
+    ],
+    recordToggle: [
+        ['willAppear', { settings: {}, controller: 'Keypad', coordinates: { column: 0, row: 0 } }]
+        // A diferencia de las demás, el keyUp de esta acción arranca o para una
+        // grabación DE VERDAD en tu OBS y deja un archivo en disco — por eso no
+        // está en la secuencia por defecto. Descomentá esto solo cuando quieras
+        // probarlo a propósito:
+        // ['keyUp', {}]
     ]
 };
 const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];

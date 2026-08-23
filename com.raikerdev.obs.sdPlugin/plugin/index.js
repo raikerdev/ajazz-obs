@@ -135,6 +135,27 @@ function repaintVolumes() {
 }
 
 /**
+ * Paints one record button. Unlike `paintScene`/`paintMute`, there is nothing
+ * per-instance to read from `settings` — recording is a single global OBS
+ * state, not something tied to a scene or a source, so every `recordToggle`
+ * key shows the same thing.
+ */
+function paintRecording(context) {
+    plugin.setImage(context, render.toDataUri(render.recordKeyFace({
+        text: obs.recording ? t('Recording') : t('Record'),
+        active: obs.recording,
+        connected: obs.connected
+    })));
+}
+
+/** Repaints every visible record button. */
+function repaintRecording() {
+    for (const context of Object.keys(plugin.recordToggle?.data || {})) {
+        paintRecording(context);
+    }
+}
+
+/**
  * Kicks a lazy fetch for every visible mute/volume key whose input state is
  * not cached yet, then repaints once each fetch resolves.
  *
@@ -180,13 +201,14 @@ function pushInputsToPi() {
     plugin.sendToPropertyInspector({ type: 'inputs', inputs: obs.inputNames, connected: obs.connected });
 }
 
-obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
-obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); pushScenesToPi(); pushInputsToPi(); });
+obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
+obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); pushScenesToPi(); pushInputsToPi(); });
 obs.on('scenes', () => { repaintScenes(); pushScenesToPi(); });
 obs.on('sceneChange', () => repaintScenes());
 obs.on('inputs', () => pushInputsToPi());
 obs.on('mute', () => { repaintMutes(); repaintVolumes(); });
 obs.on('volume', () => repaintVolumes());
+obs.on('recording', () => repaintRecording());
 obs.start();
 
 // ---------------------------------------------------------------------------
@@ -358,6 +380,34 @@ plugin.volumeControl = new Actions({
             await obs.toggleMute(inputName);
         } catch (err) {
             log.error(`volumeControl: no se pudo cambiar el mute de "${inputName}": ${err.message}`);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Empezar / parar grabación. Sin settings propios: la grabación es un estado
+// global de OBS, no algo por escena o por fuente — no hace falta pantalla de
+// configuración.
+// ---------------------------------------------------------------------------
+
+plugin.recordToggle = new Actions({
+    default: {},
+
+    _willAppear({ context }) {
+        paintRecording(context);
+    },
+
+    async keyUp({ context }) {
+        if (!obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.toggleRecording();
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`recordToggle: no se pudo cambiar el estado de grabación: ${err.message}`);
+            plugin.showAlert(context);
         }
     }
 });

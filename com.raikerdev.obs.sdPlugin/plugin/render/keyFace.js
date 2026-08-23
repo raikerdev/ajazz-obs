@@ -292,6 +292,22 @@ function muteKeyFace({ text, muted, connected }) {
     });
 }
 
+/**
+ * Record-toggle button. Same layout again, red like `muteKeyFace` — red is the
+ * universal "recording" colour, same as OBS's own record button, rather than
+ * this plugin's usual green-for-active. `text` is the caller's choice of label
+ * (e.g. "Record" vs "Recording"), already translated.
+ */
+function recordKeyFace({ text, active, connected }) {
+    return statusKeyFace({
+        text,
+        cardColor: active && connected ? '#3A1F1F' : CARD,
+        borderColor: active && connected ? MUTED : null,
+        dotColor: !connected ? DIM : (active ? MUTED : TRACK),
+        textColor: connected ? TEXT : DIM
+    });
+}
+
 /** Floor of the gauge's needle sweep, in dB — 0dB fills it, this empties it. This plugin's own
  *  display convention, not a readout of anything OBS's own fader widget uses internally. */
 const VOLUME_GAUGE_FLOOR_DB = -60;
@@ -368,6 +384,7 @@ module.exports = {
     sceneKeyFace,
     muteKeyFace,
     volumeDialFace,
+    recordKeyFace,
     unconfiguredFace,
     calibrationFace,
     toDataUri,

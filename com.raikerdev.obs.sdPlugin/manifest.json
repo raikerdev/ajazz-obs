@@ -62,6 +62,23 @@
       "Controllers": ["Knob"],
       "SupportedInMultiActions": false,
       "PropertyInspectorPath": "propertyInspector/volumeControl/index.html"
+    },
+    {
+      "UUID": "com.raikerdev.obs.recordToggle",
+      "Name": "Record",
+      "Tooltip": "Starts or stops OBS recording.",
+      "Icon": "static/recordToggle.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/recordToggle.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {},
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
     }
   ],
   "SDKVersion": 1,

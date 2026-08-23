@@ -14,6 +14,10 @@
     "Name": "音量",
     "Tooltip": "旋转以调节 OBS 音频源的音量,按下可静音。"
   },
+  "com.raikerdev.obs.recordToggle": {
+    "Name": "录制",
+    "Tooltip": "开始或停止 OBS 录制。"
+  },
   "Localization": {
     "Scene": "场景",
     "Source": "音频源",

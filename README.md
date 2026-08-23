@@ -34,6 +34,10 @@ configuración, y ninguna pide el estado de todas las fuentes de OBS por
 adelantado: solo consulta el mute/volumen de una fuente la primera vez que
 una tecla o un dial realmente la referencia.
 
+Cuarta funcionalidad: **empezar/parar la grabación**. Una sola tecla, sin
+pantalla de configuración — grabar es un estado global de OBS, no algo por
+escena o por fuente. Se pinta roja mientras graba.
+
 La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
 contraseña. `plugin/obs.js` los lee solos de la configuración local de
 `obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),
@@ -41,7 +45,7 @@ igual que hace el plugin nativo de Elgato. Solo funciona con OBS en la misma PC
 que el Stream Dock, que es el uso normal.
 
 La acción de ejemplo del template (`counter`) ya se sacó — este plugin trae
-selector de escena, silenciar fuente y control de volumen.
+selector de escena, silenciar fuente, control de volumen y grabar.
 
 ## Requisitos
 
@@ -112,6 +116,7 @@ com.raikerdev.obs.sdPlugin/
     sceneSwitch/                   Elegir la escena
     muteToggle/                    Elegir la fuente de audio a silenciar
     volumeControl/                 Elegir la fuente de audio a controlar
+    (recordToggle no tiene: no hay nada que configurar — es global)
     utils/                         Framework y Bootstrap oficiales — NO EDITAR
   static/                          Iconos PNG (generados con npm run icons)
 scripts/                           Las herramientas de desarrollo
@@ -130,18 +135,20 @@ inspirada en el logo de OBS, pero redibujada con la paleta y el trazo propios
 del plugin en vez de reusar el ícono real de OBS. Los de las acciones son solo
 el glifo de la lista de acciones — las teclas y el dial dibujan su propia cara
 en vivo (ver "Estado actual" arriba): "Scene" es una pantalla con un botón de
-play, "Mute" un micrófono tachado, "Volume" una perilla con un puntero.
+play, "Mute" un micrófono tachado, "Volume" una perilla con un puntero,
+"Record" un punto rojo en un aro — el glifo universal de grabar, sin inventar
+uno nuevo.
 
 ## Roadmap
 
 **Hecho**: selector de escena, conexión automática, título nativo, silenciar
-fuente, control de volumen por dial.
+fuente, control de volumen por dial, empezar/parar grabación.
 
 **Recomendadas / próximas** (de a una, no todas juntas — ver
 [claude_context.md](claude_context.md) si existe en tu copia): empezar/parar
-grabación, empezar/parar stream, escena anterior/siguiente, modo estudio
-on/off. Más adelante: visibilidad de fuente, filtro on/off, cámara virtual,
-cambiar de perfil o colección de escenas.
+stream, escena anterior/siguiente, modo estudio on/off. Más adelante:
+visibilidad de fuente, filtro on/off, cámara virtual, cambiar de perfil o
+colección de escenas.
 
 ## La documentación
 

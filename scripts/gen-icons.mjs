@@ -247,6 +247,17 @@ const VOLUME_CONTROL = [
 ];
 
 /**
+ * The record-toggle action's icon: a plain red dot in a ring — the same glyph
+ * every recording app uses, on purpose. No reason to invent a new one where a
+ * universal symbol already says it.
+ */
+const RECORD_TOGGLE = [
+    PLATE,
+    [WHITE, (x, y) => ring(x, y, 0.5, 0.5, 0.30, 0.045)],
+    [RED, (x, y) => circle(x, y, 0.5, 0.5, 0.20)]
+];
+
+/**
  * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
  * own logo uses for "this is a camera/recording tool" — drawn from scratch in
  * this plugin's own gradient and teal accent rather than reusing OBS's actual
@@ -301,7 +312,8 @@ const ICONS = [
     ['category', 48, BADGE],
     ['sceneSwitch', 72, SCENE_SWITCH],
     ['muteToggle', 72, MUTE_TOGGLE],
-    ['volumeControl', 72, VOLUME_CONTROL]
+    ['volumeControl', 72, VOLUME_CONTROL],
+    ['recordToggle', 72, RECORD_TOGGLE]
 ];
 
 for (const [name, size, layers] of ICONS) {

@@ -108,7 +108,9 @@ for (const action of manifest.Actions) {
     for (const asset of [action.Icon, ...action.States.map(s => s.Image)]) {
         if (!existsSync(join(STAGING, asset))) problems.push(`falta el icono ${asset} (${action.Name})`);
     }
-    if (!existsSync(join(STAGING, action.PropertyInspectorPath))) {
+    // Optativo: una acción sin nada que configurar (recordToggle) no declara
+    // PropertyInspectorPath a propósito, y no tiene pantalla que verificar.
+    if (action.PropertyInspectorPath && !existsSync(join(STAGING, action.PropertyInspectorPath))) {
         problems.push(`falta la pantalla ${action.PropertyInspectorPath} (${action.Name})`);
     }
 }

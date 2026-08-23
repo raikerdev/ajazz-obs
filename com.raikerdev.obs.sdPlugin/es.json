@@ -14,6 +14,10 @@
     "Name": "Volumen",
     "Tooltip": "Girá para ajustar el volumen de una fuente de audio de OBS. Apretá para silenciarla."
   },
+  "com.raikerdev.obs.recordToggle": {
+    "Name": "Grabar",
+    "Tooltip": "Empieza o para la grabación de OBS."
+  },
   "Localization": {
     "Scene": "Escena",
     "Source": "Fuente",

@@ -677,6 +677,34 @@ harness solo imprime el texto que quedó dibujado, no el SVG entero — para
 revisar el `<path>` del gauge en sí (como se hizo para encontrar el bug de
 arriba), llamar `render.volumeDialFace()` directo desde `node -e`.
 
+## OBS: grabar
+
+`recordToggle` (tecla) es la más simple de las cuatro acciones: la grabación
+es un estado global de OBS, no algo por escena o por fuente, así que no hay
+nada que elegir — **no tiene `Settings` ni `PropertyInspectorPath`** en el
+manifest. `plugin.recordToggle` no declara `sendToPlugin` tampoco, porque no
+hay ninguna pantalla que pueda pedirle configuración.
+
+`obs.recording` se lee una vez al conectar (`GetRecordStatus`, junto a las
+escenas y las fuentes en `_attempt()`) y después se mantiene solo con el
+evento `RecordStateChanged`. `obs.toggleRecording()` llama `ToggleRecord` y no
+toca `this.recording` — igual que `toggleMute()`, el evento es quien manda.
+
+⚠️ **`RecordStateChanged` llega dos veces por cada apretón**: OBS pasa por un
+estado transitorio (`STARTING`→`STARTED` al arrancar, `STOPPING`→`STOPPED` al
+parar) y dispara el evento en cada paso, no solo al final. `repaintRecording()`
+corre las dos veces — inofensivo (una pintada de más), pero si alguna vez este
+patrón se usa para algo con costo real por repintado, vale la pena
+recordarlo. Verificado togueleando grabación real contra el OBS de la
+máquina, no asumido.
+
+**Probarlo sin el aparato**: `npm run plugin -- --action=recordToggle` — pero
+a diferencia de las otras tres acciones, **el `keyUp` de esta arranca y para
+una grabación de verdad y deja un archivo en el disco** (la carpeta que
+`GetRecordDirectory` te diga). Por eso el harness trae ese evento comentado
+por defecto en `SCRIPTS.recordToggle` — descomentarlo a propósito, y acordarse
+de borrar el archivo de prueba después.
+
 ## Diagnóstico
 
 Casi nada de esto necesita el dispositivo.

@@ -14,6 +14,10 @@
     "Name": "Volume",
     "Tooltip": "Turn to adjust an OBS audio source's volume. Press to mute."
   },
+  "com.raikerdev.obs.recordToggle": {
+    "Name": "Record",
+    "Tooltip": "Starts or stops OBS recording."
+  },
   "Localization": {
     "Scene": "Scene",
     "Source": "Source",

@@ -47,6 +47,7 @@ class Obs {
         this.sceneNames = [];
         this.currentScene = null;
         this.inputNames = [];
+        this.recording = false;
         /** inputName -> boolean, only for inputs a key has actually asked about (see `refreshInputState`). */
         this._muteStates = new Map();
         /** inputName -> { mul, db }, same lazy-population rule as `_muteStates`. */
@@ -55,7 +56,7 @@ class Obs {
          *  key bound to a name OBS doesn't recognise would retry on every repaint, forever. */
         this._attempted = new Set();
         this._retrying = false;
-        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [], inputs: [], mute: [], volume: [] };
+        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [], inputs: [], mute: [], volume: [], recording: [] };
 
         this.client.on('ConnectionClosed', () => this._onDisconnect());
 
@@ -84,6 +85,11 @@ class Obs {
             this._volumeStates.set(inputName, { mul: inputVolumeMul, db: inputVolumeDb });
             this._emit('volume', inputName);
         });
+
+        this.client.on('RecordStateChanged', ({ outputActive }) => {
+            this.recording = outputActive;
+            this._emit('recording', outputActive);
+        });
     }
 
     on(event, callback) {
@@ -106,6 +112,8 @@ class Obs {
             this.sceneNames = scenes.map(scene => scene.sceneName).reverse();
             this.currentScene = currentProgramSceneName;
             await this._refreshInputs();
+            const { outputActive } = await this.client.call('GetRecordStatus');
+            this.recording = outputActive;
             this.connected = true;
             this._retrying = false;
             this.log.info(`obs: conectado en el puerto ${port}, ${this.sceneNames.length} escena(s), ${this.inputNames.length} fuente(s)`);
@@ -196,6 +204,12 @@ class Obs {
             ?? (await this.client.call('GetInputVolume', { inputName })).inputVolumeDb;
         const next = Math.min(26, Math.max(-100, current + deltaDb));
         await this.client.call('SetInputVolume', { inputName, inputVolumeDb: next });
+    }
+
+    async toggleRecording() {
+        if (!this.connected) throw new Error('not connected to OBS');
+        await this.client.call('ToggleRecord');
+        // No hace falta actualizar `this.recording` acá: `RecordStateChanged` llega solo.
     }
 }
 

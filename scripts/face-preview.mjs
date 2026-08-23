@@ -71,6 +71,14 @@ function buildPage() {
     sections.push(['Control de volumen — tira de dial, 200x100',
         volumeSamples.map(s => card(R.volumeDialFace(s), s.caption, true)).join('')]);
 
+    const recordSamples = [
+        { text: 'Record', active: false, connected: true, caption: 'parada' },
+        { text: 'Recording', active: true, connected: true, caption: 'grabando' },
+        { text: 'Record', active: false, connected: false, caption: 'OBS desconectado' }
+    ];
+    sections.push(['Grabar — tecla cuadrada, 144x144',
+        recordSamples.map(s => card(R.recordKeyFace(s), s.caption)).join('')]);
+
     sections.push(['Sin configurar', [
         card(R.unconfiguredFace('Not set'), 'tecla')
     ].join('')]);

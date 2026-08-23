@@ -20,11 +20,15 @@ const { Plugins } = require('./utils/plugin');
 const STRINGS = {
     es: {
         'Not set': 'Sin configurar',
-        'Muted': 'Silenciado'
+        'Muted': 'Silenciado',
+        'Record': 'Grabar',
+        'Recording': 'Grabando'
     },
     zh_CN: {
         'Not set': '未配置',
-        'Muted': '已静音'
+        'Muted': '已静音',
+        'Record': '录制',
+        'Recording': '录制中'
     }
 };
 

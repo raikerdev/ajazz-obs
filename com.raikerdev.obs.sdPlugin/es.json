@@ -18,6 +18,10 @@
     "Name": "Grabar",
     "Tooltip": "Empieza o para la grabación de OBS."
   },
+  "com.raikerdev.obs.streamToggle": {
+    "Name": "Stream",
+    "Tooltip": "Empieza o para la transmisión de OBS."
+  },
   "Localization": {
     "Scene": "Escena",
     "Source": "Fuente",

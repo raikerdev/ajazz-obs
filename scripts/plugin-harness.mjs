@@ -89,6 +89,14 @@ const SCRIPTS = {
         // está en la secuencia por defecto. Descomentá esto solo cuando quieras
         // probarlo a propósito:
         // ['keyUp', {}]
+    ],
+    streamToggle: [
+        ['willAppear', { settings: {}, controller: 'Keypad', coordinates: { column: 0, row: 0 } }]
+        // Ojo, más todavía que con recordToggle: el keyUp de esta acción arranca
+        // o para una transmisión DE VERDAD — si tenés un destino configurado en
+        // OBS (Twitch, YouTube...), sale al aire de verdad. No lo descomentes
+        // sin querer probar exactamente eso:
+        // ['keyUp', {}]
     ]
 };
 const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];

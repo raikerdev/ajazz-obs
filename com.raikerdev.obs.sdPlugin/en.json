@@ -18,6 +18,10 @@
     "Name": "Record",
     "Tooltip": "Starts or stops OBS recording."
   },
+  "com.raikerdev.obs.streamToggle": {
+    "Name": "Stream",
+    "Tooltip": "Starts or stops streaming from OBS."
+  },
   "Localization": {
     "Scene": "Scene",
     "Source": "Source",

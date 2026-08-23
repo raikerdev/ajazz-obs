@@ -79,6 +79,23 @@
       "Settings": {},
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.raikerdev.obs.streamToggle",
+      "Name": "Stream",
+      "Tooltip": "Starts or stops streaming from OBS.",
+      "Icon": "static/streamToggle.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/streamToggle.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {},
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
     }
   ],
   "SDKVersion": 1,

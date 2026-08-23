@@ -79,6 +79,14 @@ function buildPage() {
     sections.push(['Grabar — tecla cuadrada, 144x144',
         recordSamples.map(s => card(R.recordKeyFace(s), s.caption)).join('')]);
 
+    const streamSamples = [
+        { text: 'Stream', active: false, connected: true, caption: 'parado' },
+        { text: 'Live', active: true, connected: true, caption: 'en vivo' },
+        { text: 'Stream', active: false, connected: false, caption: 'OBS desconectado' }
+    ];
+    sections.push(['Transmitir — tecla cuadrada, 144x144',
+        streamSamples.map(s => card(R.streamKeyFace(s), s.caption)).join('')]);
+
     sections.push(['Sin configurar', [
         card(R.unconfiguredFace('Not set'), 'tecla')
     ].join('')]);

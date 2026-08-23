@@ -22,13 +22,17 @@ const STRINGS = {
         'Not set': 'Sin configurar',
         'Muted': 'Silenciado',
         'Record': 'Grabar',
-        'Recording': 'Grabando'
+        'Recording': 'Grabando',
+        'Stream': 'Stream',
+        'Live': 'En vivo'
     },
     zh_CN: {
         'Not set': '未配置',
         'Muted': '已静音',
         'Record': '录制',
-        'Recording': '录制中'
+        'Recording': '录制中',
+        'Stream': '直播',
+        'Live': '直播中'
     }
 };
 

@@ -677,13 +677,22 @@ harness solo imprime el texto que quedó dibujado, no el SVG entero — para
 revisar el `<path>` del gauge en sí (como se hizo para encontrar el bug de
 arriba), llamar `render.volumeDialFace()` directo desde `node -e`.
 
-## OBS: grabar
+## OBS: grabar y transmitir
 
-`recordToggle` (tecla) es la más simple de las cuatro acciones: la grabación
-es un estado global de OBS, no algo por escena o por fuente, así que no hay
-nada que elegir — **no tiene `Settings` ni `PropertyInspectorPath`** en el
-manifest. `plugin.recordToggle` no declara `sendToPlugin` tampoco, porque no
-hay ninguna pantalla que pueda pedirle configuración.
+`recordToggle` y `streamToggle` (teclas) son las más simples de las cinco
+acciones: grabar y transmitir son estados globales de OBS, no algo por
+escena o por fuente, así que no hay nada que elegir — **ninguna tiene
+`Settings` ni `PropertyInspectorPath`** en el manifest, ni `sendToPlugin`,
+porque no hay ninguna pantalla que pueda pedirles configuración.
+
+Las dos son, literalmente, el mismo código dos veces: mismo `_willAppear`,
+mismo `keyUp` con try/catch + `showOk`/`showAlert`, mismo par de métodos en
+`Obs` (`toggleRecording`/`toggleStreaming`, ninguno toca su propio booleano —
+el evento del websocket es quien manda). `render.streamKeyFace` ni siquiera
+es una función nueva, es `recordKeyFace` reexportado con otro nombre — ver el
+comentario ahí. Si alguna vez se agrega una tercera acción con esta misma
+forma (estado global, on/off, sin settings), vale la pena factorizar el
+patrón en vez de copiarlo una vez más.
 
 `obs.recording` se lee una vez al conectar (`GetRecordStatus`, junto a las
 escenas y las fuentes en `_attempt()`) y después se mantiene solo con el
@@ -698,12 +707,14 @@ patrón se usa para algo con costo real por repintado, vale la pena
 recordarlo. Verificado togueleando grabación real contra el OBS de la
 máquina, no asumido.
 
-**Probarlo sin el aparato**: `npm run plugin -- --action=recordToggle` — pero
-a diferencia de las otras tres acciones, **el `keyUp` de esta arranca y para
-una grabación de verdad y deja un archivo en el disco** (la carpeta que
-`GetRecordDirectory` te diga). Por eso el harness trae ese evento comentado
-por defecto en `SCRIPTS.recordToggle` — descomentarlo a propósito, y acordarse
-de borrar el archivo de prueba después.
+**Probarlo sin el aparato**: `npm run plugin -- --action=recordToggle` (o
+`--action=streamToggle`) — pero a diferencia de las otras tres acciones, **el
+`keyUp` de estas arranca algo de verdad**: `recordToggle` deja un archivo en
+el disco (la carpeta que `GetRecordDirectory` te diga); `streamToggle` **sale
+al aire en el destino que tengas configurado en OBS** si tenés uno — mucho
+más que un archivo de prueba para borrar después. Por eso el harness trae el
+`keyUp` de las dos comentado por defecto en `SCRIPTS` — descomentarlo solo
+cuando la intención sea justamente probar eso.
 
 ## Diagnóstico
 

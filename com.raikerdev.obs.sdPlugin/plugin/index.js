@@ -155,6 +155,22 @@ function repaintRecording() {
     }
 }
 
+/** Paints one stream button. Same shape as `paintRecording` — streaming is global OBS state too. */
+function paintStreaming(context) {
+    plugin.setImage(context, render.toDataUri(render.streamKeyFace({
+        text: obs.streaming ? t('Live') : t('Stream'),
+        active: obs.streaming,
+        connected: obs.connected
+    })));
+}
+
+/** Repaints every visible stream button. */
+function repaintStreaming() {
+    for (const context of Object.keys(plugin.streamToggle?.data || {})) {
+        paintStreaming(context);
+    }
+}
+
 /**
  * Kicks a lazy fetch for every visible mute/volume key whose input state is
  * not cached yet, then repaints once each fetch resolves.
@@ -201,14 +217,15 @@ function pushInputsToPi() {
     plugin.sendToPropertyInspector({ type: 'inputs', inputs: obs.inputNames, connected: obs.connected });
 }
 
-obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
-obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); pushScenesToPi(); pushInputsToPi(); });
+obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
+obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); });
 obs.on('scenes', () => { repaintScenes(); pushScenesToPi(); });
 obs.on('sceneChange', () => repaintScenes());
 obs.on('inputs', () => pushInputsToPi());
 obs.on('mute', () => { repaintMutes(); repaintVolumes(); });
 obs.on('volume', () => repaintVolumes());
 obs.on('recording', () => repaintRecording());
+obs.on('streaming', () => repaintStreaming());
 obs.start();
 
 // ---------------------------------------------------------------------------
@@ -407,6 +424,33 @@ plugin.recordToggle = new Actions({
             plugin.showOk(context);
         } catch (err) {
             log.error(`recordToggle: no se pudo cambiar el estado de grabación: ${err.message}`);
+            plugin.showAlert(context);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Empezar / parar transmisión. Mismo patrón que recordToggle: estado global,
+// sin settings ni pantalla de configuración.
+// ---------------------------------------------------------------------------
+
+plugin.streamToggle = new Actions({
+    default: {},
+
+    _willAppear({ context }) {
+        paintStreaming(context);
+    },
+
+    async keyUp({ context }) {
+        if (!obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.toggleStreaming();
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`streamToggle: no se pudo cambiar el estado de transmisión: ${err.message}`);
             plugin.showAlert(context);
         }
     }

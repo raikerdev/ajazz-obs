@@ -308,6 +308,15 @@ function recordKeyFace({ text, active, connected }) {
     });
 }
 
+/**
+ * Stream-toggle button. Streaming and recording are both "broadcasting"
+ * states, and read the same way at a glance — same red-for-active language,
+ * same layout — so this is deliberately `recordKeyFace` under another name
+ * rather than a second copy of the same five lines. `text` is what tells the
+ * two apart on the device ("Record"/"Recording" vs "Stream"/"Live").
+ */
+const streamKeyFace = recordKeyFace;
+
 /** Floor of the gauge's needle sweep, in dB — 0dB fills it, this empties it. This plugin's own
  *  display convention, not a readout of anything OBS's own fader widget uses internally. */
 const VOLUME_GAUGE_FLOOR_DB = -60;
@@ -385,6 +394,7 @@ module.exports = {
     muteKeyFace,
     volumeDialFace,
     recordKeyFace,
+    streamKeyFace,
     unconfiguredFace,
     calibrationFace,
     toDataUri,

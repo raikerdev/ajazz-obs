@@ -18,6 +18,10 @@
     "Name": "录制",
     "Tooltip": "开始或停止 OBS 录制。"
   },
+  "com.raikerdev.obs.streamToggle": {
+    "Name": "直播",
+    "Tooltip": "开始或停止 OBS 直播。"
+  },
   "Localization": {
     "Scene": "场景",
     "Source": "音频源",

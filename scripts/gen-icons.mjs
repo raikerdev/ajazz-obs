@@ -258,6 +258,19 @@ const RECORD_TOGGLE = [
 ];
 
 /**
+ * The stream-toggle action's icon: a broadcast dot with two signal waves
+ * radiating upward — the "on air" glyph, distinct from the record dot even
+ * though both use the same red, since a plain dot-in-ring would read as
+ * "record" twice on the action list.
+ */
+const STREAM_TOGGLE = [
+    PLATE,
+    [WHITE, (x, y) => ring(x, y, 0.5, 0.66, 0.34, 0.035) && y <= 0.66],
+    [WHITE, (x, y) => ring(x, y, 0.5, 0.66, 0.20, 0.035) && y <= 0.66],
+    [RED, (x, y) => circle(x, y, 0.5, 0.66, 0.08)]
+];
+
+/**
  * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
  * own logo uses for "this is a camera/recording tool" — drawn from scratch in
  * this plugin's own gradient and teal accent rather than reusing OBS's actual
@@ -313,7 +326,8 @@ const ICONS = [
     ['sceneSwitch', 72, SCENE_SWITCH],
     ['muteToggle', 72, MUTE_TOGGLE],
     ['volumeControl', 72, VOLUME_CONTROL],
-    ['recordToggle', 72, RECORD_TOGGLE]
+    ['recordToggle', 72, RECORD_TOGGLE],
+    ['streamToggle', 72, STREAM_TOGGLE]
 ];
 
 for (const [name, size, layers] of ICONS) {

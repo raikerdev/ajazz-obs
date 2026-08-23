@@ -39,14 +39,15 @@ function buildPage() {
     const sections = [];
 
     const samples = [
-        { name: 'Gameplay', active: true, connected: true },
-        { name: 'Just Chatting', active: false, connected: true },
-        { name: 'Un nombre de escena largo', active: false, connected: true },
-        { name: 'Gameplay', active: true, connected: false }
+        { text: 'Gameplay', active: true, connected: true, caption: 'al aire' },
+        { text: 'Just Chatting', active: false, connected: true, caption: 'configurada' },
+        { text: '[Screen][H] Just Chatting With Friends', active: false, connected: true, caption: 'nombre largo, 3 líneas' },
+        { text: 'Gameplay', active: true, connected: false, caption: 'OBS desconectado' },
+        { text: '', active: true, connected: true, caption: 'con título nativo (en blanco a propósito)' }
     ];
 
     sections.push(['Selector de escena — tecla cuadrada, 144x144',
-        samples.map(s => card(R.sceneKeyFace(s), s.connected ? (s.active ? 'al aire' : 'configurada') : 'OBS desconectado')).join('')]);
+        samples.map(s => card(R.sceneKeyFace(s), s.caption)).join('')]);
 
     sections.push(['Sin configurar', [
         card(R.unconfiguredFace('Not set'), 'tecla')

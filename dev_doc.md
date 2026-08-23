@@ -457,13 +457,56 @@ Lo que hay:
   cada `willAppear` y en cada cambio de estado de OBS, con
   `render.sceneKeyFace()` (o `render.unconfiguredFace()` si no hay escena
   elegida).
-- `render.sceneKeyFace()` (`plugin/render/keyFace.js`) dibuja una tarjeta:
-  nombre de la escena centrado, gris cuando no está al aire, **verde con
-  recuadro** cuando sí — más un punto de estado en la esquina (apagado si OBS
-  no está conectado).
+- `render.sceneKeyFace()` (`plugin/render/keyFace.js`) dibuja una tarjeta: el
+  texto centrado (ver "Título nativo" abajo — el nombre de la escena o nada,
+  según corresponda), envuelto en hasta 3 líneas (`wrapLines()`, primitiva
+  genérica), gris cuando no está al aire, **verde con recuadro** cuando sí —
+  más un punto de estado en la esquina (apagado si OBS no está conectado).
 - El manifest declara un solo `State` (`DisableAutomaticStates: true`, aunque
   con un solo estado no cambia nada en la práctica — se dejó así por si en
   algún momento hace falta más de uno).
+
+### Título nativo, si lo hay
+
+El usuario puede escribirle un título a la tecla desde el campo nativo del
+Stream Dock (el que dibuja el chrome del host, arriba de cada pantalla de
+configuración — `UserTitleEnabled: true` en el manifest). Cuando hay uno, se
+muestra **ese** título en vez del nombre de la escena; si está vacío, se
+muestra el nombre de la escena.
+
+⚠️ **El SDK no tiene forma de preguntarle al host cuál es el título actual.**
+Se revisó a fondo antes de asumir nada: ni `willAppear`, ni `didReceiveSettings`,
+ni `keyUp` traen un campo `title` en el payload (confirmado contra el JSON de
+ejemplo de la documentación oficial), y entre los eventos que el plugin puede
+mandar (`setSettings`, `getSettings`, `setTitle`, etc.) no hay ningún
+`getTitle`. El único evento que menciona el título es `titleParametersDidChange`,
+y **solo se dispara cuando el usuario lo edita** — nunca al aparecer la tecla.
+
+La solución: cada vez que llega `titleParametersDidChange`, el plugin guarda
+el título en la propia configuración de la acción (`settings.cachedTitle`, vía
+`plugin.setSettings()`) y repinta. Como `willAppear` sí lee `settings`, el
+título cacheado sobrevive un reinicio del plugin — a diferencia de depender
+del evento solo, que se perdería cada vez que el proceso arranca de nuevo.
+
+**Límite que queda, y no tiene arreglo**: si una tecla ya tenía un título
+puesto *antes* de que el plugin empezara a cachearlo, no hay forma de
+recuperarlo — el plugin no se entera hasta que el usuario lo vuelva a tocar
+(reescribir el mismo texto alcanza, dispara el evento igual).
+
+**Por qué la tarjeta queda en blanco cuando hay título**: `sceneKeyFace()`
+recibe `text: ''` en ese caso (`plugin/index.js`, función `paintScene()`) y no
+dibuja nada en el medio — el título en sí lo pinta el host, como overlay
+nativo encima de la imagen, independientemente de lo que el plugin dibuje.
+Dibujar el nombre de la escena ahí *también* mostraría las dos cosas
+superpuestas.
+
+⚠️ **No verificado en el aparato si esto evita el doble texto de verdad.**
+La documentación de Elgato dice que un título puesto a mano por el usuario
+tiene prioridad sobre cualquier cosa que el plugin dibuje — en teoría no
+debería hacer falta ni dejar la tarjeta en blanco, el título del host ya
+gana solo. Se dejó la tarjeta en blanco de todos modos, por las dudas y
+porque no cuesta nada. Si en el aparato se ve texto duplicado o el título no
+aparece, es el próximo lugar para mirar.
 
 Hay **dos desvíos deliberados** respecto del
 [Style Guide](https://sdk.key123.vip/en/guide/style-guide.html) oficial:

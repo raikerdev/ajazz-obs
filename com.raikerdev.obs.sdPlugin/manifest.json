@@ -14,7 +14,8 @@
         }
       ],
       "Settings": {
-        "sceneName": ""
+        "sceneName": "",
+        "cachedTitle": ""
       },
       "Controllers": ["Keypad"],
       "UserTitleEnabled": true,

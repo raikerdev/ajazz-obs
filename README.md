@@ -17,6 +17,14 @@ durante el desarrollo y se descartó a propósito, para mantener esto simple.
 Ver "Por qué `sceneSwitch` dibuja su propia cara" en [dev_doc.md](dev_doc.md)
 si hace falta retomarlo alguna vez.
 
+Si le ponés un **título** a la tecla desde el campo nativo del Stream Dock, se
+muestra ese título en vez del nombre de la escena — útil cuando el nombre real
+es largo o poco claro. Sin título, se muestra el nombre de la escena, en hasta
+3 líneas en vez de cortado en una sola. Ver "Título nativo, si lo hay" en
+[dev_doc.md](dev_doc.md) para una limitación real de esto: el plugin no puede
+leer un título que ya estaba puesto antes de instalar esta versión, hasta que
+lo vuelvas a escribir una vez.
+
 La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
 contraseña. `plugin/obs.js` los lee solos de la configuración local de
 `obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),

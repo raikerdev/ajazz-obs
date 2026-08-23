@@ -69,6 +69,34 @@ function approxWidth(text, size, bold = false) {
     return String(text).length * size * (bold ? 0.58 : 0.52);
 }
 
+/**
+ * Greedy word-wrap into at most `maxLines` lines, each kept under `maxChars`.
+ * The last line gets an ellipsis (via `clip`) if there was more text than fit
+ * — never a dropped word: whatever does not fit on the second-to-last line
+ * gets folded into the last one along with what follows, then clipped there.
+ */
+function wrapLines(text, maxLines, maxChars) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+
+    for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        const candidate = current ? `${current} ${word}` : word;
+        if (candidate.length <= maxChars || !current) {
+            current = candidate;
+        } else if (lines.length === maxLines - 1) {
+            lines.push(clip(`${current} ${words.slice(i).join(' ')}`, maxChars));
+            return lines;
+        } else {
+            lines.push(current);
+            current = word;
+        }
+    }
+    if (current) lines.push(clip(current, maxChars));
+    return lines;
+}
+
 /** A point on a circle, `deg` measured clockwise from twelve o'clock. */
 function polar(cx, cy, r, deg) {
     const rad = (deg * Math.PI) / 180;
@@ -180,23 +208,50 @@ function unconfiguredFace(message) {
 </svg>`;
 }
 
+/** Font size and line height for the wrapped text in `sceneKeyFace`. */
+const SCENE_TEXT_SIZE = 20;
+const SCENE_LINE_HEIGHT = 22;
+const SCENE_MAX_LINES = 3;
+
 /**
- * Scene-switch button. Just a name and a status dot in the corner — green when
- * this is the scene OBS has live right now, dim when OBS is not reachable.
+ * Scene-switch button. A status dot in the corner (green when this is the
+ * scene OBS has live right now, dim when OBS is not reachable) plus, in the
+ * middle, whatever `text` says — wrapped across up to three lines rather
+ * than truncated to one, since scene names run long.
+ *
+ * `text` can be empty: that is what happens when the user has set a native
+ * title on the key (`plugin/index.js` decides — see the comment there), and
+ * this leaves the middle of the card blank so the host's own title overlay
+ * is the only text showing, instead of drawing over it.
  */
-function sceneKeyFace({ name, active, connected }) {
+function sceneKeyFace({ text, active, connected }) {
     const L = LAYOUTS.key;
     const dotColor = !connected ? DIM : (active ? LEVEL : TRACK);
     const cardColor = active && connected ? '#1F3A2C' : CARD;
     const textColor = connected ? TEXT : DIM;
+    const card = `<rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
+        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${cardColor}"
+        ${active && connected ? `stroke="${LEVEL}" stroke-width="2"` : ''} />`;
+    const dot = `<circle cx="${L.w - 18}" cy="18" r="5" fill="${dotColor}" />`;
+
+    if (!text) {
+        return `${open(L)}
+  ${card}
+  ${dot}
+</svg>`;
+    }
+
+    const maxChars = Math.floor((L.w - 20) / (SCENE_TEXT_SIZE * 0.58));
+    const lines = wrapLines(text, SCENE_MAX_LINES, maxChars);
+    const startY = L.h / 2 - ((lines.length - 1) * SCENE_LINE_HEIGHT) / 2 + SCENE_TEXT_SIZE * 0.35;
+    const textLines = lines.map((line, i) => `<text x="${L.w / 2}" y="${(startY + i * SCENE_LINE_HEIGHT).toFixed(1)}"
+        fill="${textColor}" font-family="sans-serif" font-size="${SCENE_TEXT_SIZE}"
+        font-weight="bold" text-anchor="middle">${xml(line)}</text>`).join('\n  ');
 
     return `${open(L)}
-  <rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
-        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${cardColor}"
-        ${active && connected ? `stroke="${LEVEL}" stroke-width="2"` : ''} />
-  <circle cx="${L.w - 18}" cy="18" r="5" fill="${dotColor}" />
-  <text x="${L.w / 2}" y="${L.h / 2 + 8}" fill="${textColor}" font-family="sans-serif"
-        font-size="18" font-weight="bold" text-anchor="middle">${xml(clip(name, 12))}</text>
+  ${card}
+  ${dot}
+  ${textLines}
 </svg>`;
 }
 
@@ -239,6 +294,7 @@ module.exports = {
     xml,
     clip,
     approxWidth,
+    wrapLines,
     gauge,
     bar,
     iconTag,

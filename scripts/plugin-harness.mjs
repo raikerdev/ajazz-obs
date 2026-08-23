@@ -57,6 +57,12 @@ const SCRIPTS = {
         // log del plugin. Para probar con una escena que sí existe, cambiá este
         // nombre por uno real de tu OBS.
         ['keyUp', { settings: { sceneName: 'Test Scene' } }],
+        // El host solo avisa el titulo cuando cambia — nunca en willAppear — asi
+        // que esto es lo unico que le hace saber al plugin que hay uno puesto.
+        // El primer setImage que sigue tiene que salir en blanco (sin <text>).
+        ['titleParametersDidChange', { title: 'Cámara — Escritorio (un título largo de prueba)' }],
+        // Y al volver a vaciarlo, se repinta el nombre de la escena de nuevo.
+        ['titleParametersDidChange', { title: '' }],
         ['didReceiveSettings', { settings: { sceneName: '' } }]
     ]
 };

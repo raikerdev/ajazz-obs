@@ -227,9 +227,9 @@ function hero(copy) {
       <p class="sub" style="max-width:1080px">${copy.tagline}</p>
     </div>
     <div class="row" style="gap:52px; align-items:center">
-      ${tile(face.sceneKeyFace({ name: 'Gameplay', active: true, connected: true }), 320)}
-      ${tile(face.sceneKeyFace({ name: 'Just Chatting', active: false, connected: true }), 320)}
-      ${tile(face.sceneKeyFace({ name: 'BRB', active: false, connected: true }), 320)}
+      ${tile(face.sceneKeyFace({ text: 'Gameplay', active: true, connected: true }), 320)}
+      ${tile(face.sceneKeyFace({ text: 'Just Chatting', active: false, connected: true }), 320)}
+      ${tile(face.sceneKeyFace({ text: 'BRB', active: false, connected: true }), 320)}
     </div>
     <div class="footer">
       <div class="chips">${copy.chips.map(c => `<div class="chip">${c}</div>`).join('')}</div>
@@ -239,8 +239,8 @@ function hero(copy) {
 
 function actions(copy) {
     const cards = [
-        [face.sceneKeyFace({ name: 'Gameplay', active: true, connected: true }), 300, false],
-        [face.sceneKeyFace({ name: 'Just Chatting', active: false, connected: true }), 300, false],
+        [face.sceneKeyFace({ text: 'Gameplay', active: true, connected: true }), 300, false],
+        [face.sceneKeyFace({ text: 'Just Chatting', active: false, connected: true }), 300, false],
         [face.unconfiguredFace('Not set'), 300, false]
     ].map(([svg, width], i) => `
       <div style="width:${width}px">

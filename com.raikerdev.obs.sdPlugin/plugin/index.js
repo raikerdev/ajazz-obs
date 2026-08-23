@@ -44,15 +44,27 @@ log.info(`language: host reports "${language}", key text ${translated ? `in ${la
 
 const obs = new Obs(log);
 
-/** Paints one scene button from its settings and the live state of OBS. */
+/**
+ * Paints one scene button from its settings and the live state of OBS.
+ *
+ * If the user has set a native title on the key, that shows instead of the
+ * scene name — so the card is left blank in the middle and the host's own
+ * title overlay is the only text drawn there. Without a title, the scene
+ * name is drawn by the card itself, wrapped across up to three lines.
+ *
+ * The plugin never *sets* the title, only reads it (see
+ * `titleParametersDidChange` below) — this just decides whether to draw
+ * around it or not.
+ */
 function paintScene(context, settings) {
     const sceneName = String(settings?.sceneName || '').trim();
     if (!sceneName) {
         plugin.setImage(context, render.toDataUri(render.unconfiguredFace(t('Not set'))));
         return;
     }
+    const title = String(settings?.cachedTitle || '').trim();
     plugin.setImage(context, render.toDataUri(render.sceneKeyFace({
-        name: sceneName,
+        text: title ? '' : sceneName,
         active: obs.connected && obs.currentScene === sceneName,
         connected: obs.connected
     })));
@@ -83,7 +95,7 @@ obs.start();
 
 plugin.sceneSwitch = new Actions({
     /** Mirrors `Settings` in the manifest; `willAppear` merges it over what is saved. */
-    default: { sceneName: '' },
+    default: { sceneName: '', cachedTitle: '' },
 
     _willAppear({ context, payload }) {
         paintScene(context, payload?.settings);
@@ -91,6 +103,29 @@ plugin.sceneSwitch = new Actions({
 
     _didReceiveSettings({ context, payload }) {
         paintScene(context, payload?.settings);
+    },
+
+    /**
+     * The host never tells the plugin the current title except through this
+     * event, and only when the user actually edits it — not on `willAppear`,
+     * and there is no request to ask for it on demand either (checked the
+     * SDK's own list of events the plugin can send: no such thing exists).
+     *
+     * So the title is cached into this instance's own settings the moment it
+     * changes, which is what makes it survive a plugin restart — `willAppear`
+     * then reads it from there. The real gap this cannot close: a title set
+     * before this code ever ran will not be picked up until the user edits
+     * it at least once (even retyping the same text works, since that still
+     * fires this event).
+     */
+    titleParametersDidChange({ context, payload }) {
+        const title = String(payload?.title || '').trim();
+        const settings = this.data[context] || { ...this.default };
+        if ((settings.cachedTitle || '') === title) return;
+        const next = { ...settings, cachedTitle: title };
+        this.data[context] = next;
+        plugin.setSettings(context, next);
+        paintScene(context, next);
     },
 
     /**

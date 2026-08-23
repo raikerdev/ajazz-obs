@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>OBS Control - Source Visibility</title>
+    <link href="../utils/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="sdpi-wrapper">
+        <!-- Source text is English; the SDK swaps it for the host's language.
+             Every string here needs a key in the Localization block of each
+             language file, or it renders as "undefined". -->
+        <div class="mb-1">
+            <label class="form-label" for="sceneSelect">Scene</label>
+            <select class="form-select" id="sceneSelect"></select>
+        </div>
+
+        <div class="mb-1">
+            <label class="form-label" for="sourceSelect">Source</label>
+            <select class="form-select" id="sourceSelect"></select>
+        </div>
+
+        <div id="status" class="status">Connecting...</div>
+    </div>
+
+    <script src="../utils/common.js"></script>
+    <script src="../utils/action.js"></script>
+    <script src="index.js"></script>
+</body>
+
+<style>
+    body {
+        font-family: sans-serif;
+        padding: 8px;
+        background-color: #2d2d2d;
+        color: #fff;
+    }
+
+    /* The SDK vendors Bootstrap 5.1.3, which predates `data-bs-theme`, so its
+       controls only ship in the light theme and every dark value has to be set
+       here by hand. Setting `data-bs-theme="dark"` does nothing at all.
+
+       House style for any control added later — keep these in sync:
+         panel   #2d2d2d   field    #3d3d3d   (field sits lighter than the panel)
+         border  #4a4a4a   focused  #7a7a7a
+         text    #dee2e6   labels   #ffffff at 12px
+         radius  4px       padding  5px 10px  font 12px */
+
+    .form-label {
+        color: #ffffff;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .form-select,
+    .form-control {
+        color: #dee2e6;
+        background-color: #3d3d3d;
+        border-color: #4a4a4a;
+        border-radius: 4px;
+        font-size: 12px;
+        padding: 5px 10px;
+    }
+
+    /* The chevron is an inline SVG because Bootstrap's own is dark-on-light. */
+    .form-select {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    }
+
+    /* Without this the field jumps to Bootstrap's near-black on click. */
+    .form-select:focus,
+    .form-control:focus {
+        color: #dee2e6;
+        background-color: #3d3d3d;
+        border-color: #7a7a7a;
+        border-width: 1px;
+        box-shadow: none;
+    }
+
+    .status {
+        font-size: .75rem;
+        color: rgba(222, 226, 230, .75);
+    }
+
+    .status.error {
+        color: #ea868f;
+    }
+
+    ::-webkit-scrollbar {
+        display: none;
+    }
+</style>
+
+</html>

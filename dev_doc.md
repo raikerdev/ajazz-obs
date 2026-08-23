@@ -751,6 +751,89 @@ se repintan junto con `sceneSwitch` en los mismos eventos (`sceneChange`,
 escena de verdad por defecto en el harness (como `sceneSwitch`), porque el
 efecto es completamente reversible y de bajo riesgo.
 
+## OBS: mostrar / ocultar una fuente
+
+`sourceVisibility` (tecla) es la primera acción que necesita **dos** cosas
+para identificar su objetivo: escena **y** fuente. Ninguna de las otras lo
+necesita porque mutear/el volumen son por fuente sola (una fuente de audio es
+la misma en todos lados) y grabar/transmitir son globales — pero la
+visibilidad es del **ítem de escena**: la misma fuente puede estar mostrada en
+una escena y oculta en otra a la vez, así que `sceneName` sola no alcanza y
+`sourceName` sola tampoco.
+
+El protocolo de OBS reconoce esto con un `sceneItemId` numérico, distinto por
+cada combinación escena+fuente — no hay ningún pedido "visibilidad de esta
+fuente" a secas. `Obs._resolveSceneItemId(sceneName, sourceName)` lo busca una
+vez con `GetSceneItemId` y lo cachea bajo la clave compuesta
+`` `${sceneName}::${sourceName}` ``, porque **es la clave la que tiene que ser
+compuesta, no el ID**: cachear solo por `sourceName` pisaría el ID de una
+escena con el de otra.
+
+⚠️ **El caché de IDs no se invalida si se borra y recrea el ítem.** A
+diferencia de `_attempted` (fuentes) que sí se limpia con
+`InputCreated`/`InputRemoved`, acá no hay un `SceneItem*` equivalente
+suscripto — se evaluó y se decidió que no vale la complejidad para un caso
+tan raro (borrar y recrear, no simplemente ocultar/mostrar). Si pasa, el
+único síntoma es que `toggleVisibility()` falla una vez con el error de OBS
+("no scene item was found") — `showAlert`, no un estado incorrecto en
+silencio — y ahí queda: hace falta abrir la pantalla de configuración de
+nuevo para que se guarde una vez más y listo (`_resolveSceneItemId` igual
+vuelve a resolverlo la próxima vez que haga falta, no requiere reinstalar el
+plugin ni nada).
+
+`SceneItemEnableStateChanged` **no trae `sourceName`**, solo `sceneName` +
+`sceneItemId` — así que el handler busca en `_sceneItemIds` cuál clave tiene
+ese ID dentro de esa escena. Es una búsqueda lineal sobre un Map chico (nada
+más que las combinaciones que alguna tecla visible haya pedido), nunca sobre
+todos los ítems de OBS.
+
+**La pantalla de configuración tiene dos `<select>` encadenados**, a
+diferencia de las demás (un solo dropdown): elegís escena primero, y recién
+ahí la pantalla pide la lista de fuentes de esa escena en particular
+(`sendToPlugin {type:'getItems', sceneName}` → el plugin contesta
+`{type:'items', sceneName, items}`). Esto es distinto del patrón de
+`scenes`/`inputs` de las demás pantallas, que llegan enteros en el
+`getConfig` inicial porque no dependen de nada más. Dos cosas a tener en
+cuenta si se toca esto:
+
+- La pantalla descarta una respuesta de `getItems` si ya cambiaste de escena
+  para cuando llega (`sceneName !== $dom.scene.value`) — sin esto, una
+  respuesta lenta para la escena vieja podría pisar la lista de la escena
+  nueva.
+- Cambiar de escena **borra** la fuente elegida (`savedSource = ''`) sin
+  guardar nada todavía — recién se guarda el par completo cuando se elige una
+  fuente. Así nunca queda guardado un `sourceName` que pertenece a la escena
+  vieja.
+
+`paintSourceVisibility()` **reusa `render.sceneKeyFace()` directamente**, no
+hay una `sourceVisibilityKeyFace` — "oculta vs mostrada" es exactamente
+"apagada vs al aire" en otras palabras, mismo lenguaje visual (gris vs verde
+con recuadro), así que no hay necesidad de una cara nueva. `active` en esa
+llamada es `visible`.
+
+**Probarlo sin el aparato**: `npm run plugin -- --action=sourceVisibility` —
+cambiá los nombres de ejemplo en `SCRIPTS` por una escena y una fuente reales;
+si no existen, falla una vez con el error de OBS y listo (mismo trato que las
+demás). Para probar los dos `<select>` encadenados de la pantalla en sí,
+`npm run pi` — sirve la real, no una versión de mentira: se verificó
+cambiando de escena en el navegador y confirmando que la lista de fuentes se
+actualizaba con las de esa escena en particular, no con datos fijos.
+
+⚠️ **`scripts/pi-harness.mjs` estaba roto para toda acción sin pantalla de
+configuración desde que se agregó `recordToggle`**, y nadie lo notó hasta
+ahora porque no se había vuelto a correr `npm run pi` desde entonces:
+`PAGES` armaba una entrada por cada acción del manifest sin chequear que
+tuviera `PropertyInspectorPath`, así que `recordToggle`/`streamToggle` (sin
+pantalla, a propósito) tiraban `TypeError` al armar la lista y **rompían el
+arnés para todas las acciones, no solo para esas dos**. Aparte, `reply()`
+nunca se había actualizado para `muteToggle`/`volumeControl`: caía al stub
+genérico del template (`{label:'Demo', step:1}`), así que sus pantallas
+nunca mostraron fuentes de audio reales en `npm run pi` — un gap que venía
+de antes de este cambio, encontrado y arreglado de paso acá. Los dos arreglos
+están en `scripts/pi-harness.mjs`: `PAGES` ahora filtra por
+`PropertyInspectorPath`, y `reply()` tiene una rama por acción en vez de una
+sola rama con un stub de respaldo.
+
 ## Diagnóstico
 
 Casi nada de esto necesita el dispositivo.

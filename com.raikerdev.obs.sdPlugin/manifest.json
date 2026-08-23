@@ -130,6 +130,28 @@
       "Settings": {},
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.raikerdev.obs.sourceVisibility",
+      "Name": "Source Visibility",
+      "Tooltip": "Shows or hides a source within a scene.",
+      "Icon": "static/sourceVisibility.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/sourceVisibility.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {
+        "sceneName": "",
+        "sourceName": ""
+      },
+      "Controllers": ["Keypad"],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/sourceVisibility/index.html"
     }
   ],
   "SDKVersion": 1,

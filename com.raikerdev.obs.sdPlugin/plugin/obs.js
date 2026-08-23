@@ -56,8 +56,15 @@ class Obs {
         /** Inputs `refreshInputState` has already asked OBS about — successfully or not. Without this, a
          *  key bound to a name OBS doesn't recognise would retry on every repaint, forever. */
         this._attempted = new Set();
+        /** `${sceneName}::${sourceName}` -> numeric scene item ID, resolved via `GetSceneItemId` and cached
+         *  so `toggleVisibility()` doesn't re-resolve it on every press. */
+        this._sceneItemIds = new Map();
+        /** Same key -> boolean, same lazy-population rule as `_muteStates`. */
+        this._visibilityStates = new Map();
+        /** Same key, same dedup rule as `_attempted`. */
+        this._visibilityAttempted = new Set();
         this._retrying = false;
-        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [], inputs: [], mute: [], volume: [], recording: [], streaming: [] };
+        this._listeners = { connect: [], disconnect: [], scenes: [], sceneChange: [], inputs: [], mute: [], volume: [], recording: [], streaming: [], visibility: [] };
 
         this.client.on('ConnectionClosed', () => this._onDisconnect());
 
@@ -95,6 +102,21 @@ class Obs {
         this.client.on('StreamStateChanged', ({ outputActive }) => {
             this.streaming = outputActive;
             this._emit('streaming', outputActive);
+        });
+
+        // No trae `sourceName`, solo `sceneItemId` — hay que buscarlo entre lo
+        // que ya se resolvió con `_resolveSceneItemId`. Un ítem que nadie pidió
+        // todavía no tiene entrada en `_sceneItemIds`, así que este evento no
+        // hace nada por él hasta que sí se pida (mismo trato que el resto del
+        // caché perezoso de esta clase).
+        this.client.on('SceneItemEnableStateChanged', ({ sceneName, sceneItemId, sceneItemEnabled }) => {
+            for (const [key, id] of this._sceneItemIds) {
+                if (id === sceneItemId && key.startsWith(`${sceneName}::`)) {
+                    this._visibilityStates.set(key, sceneItemEnabled);
+                    this._emit('visibility', key);
+                    return;
+                }
+            }
         });
     }
 
@@ -241,6 +263,68 @@ class Obs {
         if (!this.connected) throw new Error('not connected to OBS');
         await this.client.call('ToggleStream');
         // Mismo trato que toggleRecording(): `StreamStateChanged` llega solo.
+    }
+
+    /** @param {string} sceneName @returns {Promise<string[]>} nombres de fuente, uno por ítem de la escena. */
+    async sceneItems(sceneName) {
+        if (!this.connected || !sceneName) return [];
+        try {
+            const { sceneItems } = await this.client.call('GetSceneItemList', { sceneName });
+            return sceneItems.map(item => item.sourceName);
+        } catch (err) {
+            this.log.error(`obs: no se pudieron leer las fuentes de "${sceneName}": ${err.message}`);
+            return [];
+        }
+    }
+
+    /**
+     * El mismo nombre de fuente puede aparecer en varias escenas con un
+     * `sceneItemId` distinto en cada una — por eso la clave de caché es el par
+     * completo, no solo `sourceName`. Se resuelve una vez con `GetSceneItemId`
+     * y de ahí en más se sirve del caché.
+     */
+    async _resolveSceneItemId(sceneName, sourceName) {
+        const key = `${sceneName}::${sourceName}`;
+        if (this._sceneItemIds.has(key)) return this._sceneItemIds.get(key);
+        const { sceneItemId } = await this.client.call('GetSceneItemId', { sceneName, sourceName });
+        this._sceneItemIds.set(key, sceneItemId);
+        return sceneItemId;
+    }
+
+    /** @returns {boolean|null} `null` cuando todavía no se le preguntó a OBS — ver `refreshVisibility`. */
+    isVisible(sceneName, sourceName) {
+        const key = `${sceneName}::${sourceName}`;
+        return this._visibilityStates.has(key) ? this._visibilityStates.get(key) : null;
+    }
+
+    /**
+     * Igual que `refreshInputState`: puebla el caché de un solo par
+     * escena+fuente, una sola vez (`_visibilityAttempted` guarda contra el
+     * mismo loop que ese comentario describe si esto se llamara desde un
+     * repintado en vez de solo desde `willAppear`/`didReceiveSettings`/`connect`).
+     */
+    async refreshVisibility(sceneName, sourceName) {
+        if (!this.connected || !sceneName || !sourceName) return;
+        const key = `${sceneName}::${sourceName}`;
+        if (this._visibilityAttempted.has(key)) return;
+        this._visibilityAttempted.add(key);
+        try {
+            const sceneItemId = await this._resolveSceneItemId(sceneName, sourceName);
+            const { sceneItemEnabled } = await this.client.call('GetSceneItemEnabled', { sceneName, sceneItemId });
+            this._visibilityStates.set(key, sceneItemEnabled);
+        } catch (err) {
+            this.log.error(`obs: no se pudo leer la visibilidad de "${sourceName}" en "${sceneName}": ${err.message}`);
+        }
+    }
+
+    /** @param {string} sceneName @param {string} sourceName */
+    async toggleVisibility(sceneName, sourceName) {
+        if (!this.connected) throw new Error('not connected to OBS');
+        const sceneItemId = await this._resolveSceneItemId(sceneName, sourceName);
+        const { sceneItemEnabled } = await this.client.call('GetSceneItemEnabled', { sceneName, sceneItemId });
+        await this.client.call('SetSceneItemEnabled', { sceneName, sceneItemId, sceneItemEnabled: !sceneItemEnabled });
+        // No hace falta actualizar `_visibilityStates` acá: `SceneItemEnableStateChanged`
+        // llega solo, mismo patrón que `toggleMute`/`toggleRecording`.
     }
 }
 

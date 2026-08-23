@@ -287,6 +287,19 @@ const SCENE_PREVIOUS = [
 ];
 
 /**
+ * The source-visibility action's icon: the standard "eye" — same shorthand
+ * OBS's own Sources panel uses for show/hide. The lens shape is the
+ * intersection of two circles offset vertically, rather than a dedicated
+ * lens primitive: `circle && circle` is enough.
+ */
+const SOURCE_VISIBILITY = [
+    PLATE,
+    [WHITE, (x, y) => circle(x, y, 0.5, 0.24, 0.34) && circle(x, y, 0.5, 0.76, 0.34)],
+    [DARK, (x, y) => circle(x, y, 0.5, 0.5, 0.12)],
+    [TEAL, (x, y) => circle(x, y, 0.5, 0.5, 0.055)]
+];
+
+/**
  * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
  * own logo uses for "this is a camera/recording tool" — drawn from scratch in
  * this plugin's own gradient and teal accent rather than reusing OBS's actual
@@ -345,7 +358,8 @@ const ICONS = [
     ['recordToggle', 72, RECORD_TOGGLE],
     ['streamToggle', 72, STREAM_TOGGLE],
     ['scenePrevious', 72, SCENE_PREVIOUS],
-    ['sceneNext', 72, SCENE_NEXT]
+    ['sceneNext', 72, SCENE_NEXT],
+    ['sourceVisibility', 72, SOURCE_VISIBILITY]
 ];
 
 for (const [name, size, layers] of ICONS) {

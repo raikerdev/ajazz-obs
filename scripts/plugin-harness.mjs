@@ -105,6 +105,13 @@ const SCRIPTS = {
     sceneNext: [
         ['willAppear', { settings: {}, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
         ['keyUp', {}]
+    ],
+    // 'Test Scene' / 'Test Source' son de ejemplo — cambialos por una escena y
+    // una fuente reales de tu OBS para ver la visibilidad moverse de verdad.
+    sourceVisibility: [
+        ['willAppear', { settings: { sceneName: 'Test Scene', sourceName: 'Test Source' }, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
+        ['keyUp', { settings: { sceneName: 'Test Scene', sourceName: 'Test Source' } }],
+        ['didReceiveSettings', { settings: { sceneName: '', sourceName: '' } }]
     ]
 };
 const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];

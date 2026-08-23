@@ -50,12 +50,16 @@ const manifest = readManifest();
 
 /**
  * Which page each action opens, straight from the manifest — so adding an action
- * needs no edit here.
+ * needs no edit here. Skips actions with nothing to configure (recordToggle,
+ * streamToggle, scenePrevious, sceneNext): they declare no
+ * `PropertyInspectorPath` on purpose, and have no page for this harness to serve.
  */
-const PAGES = Object.fromEntries(manifest.Actions.map(action => [
-    action.UUID.split('.').pop(),
-    action.PropertyInspectorPath.replace(/^propertyInspector\//, '')
-]));
+const PAGES = Object.fromEntries(manifest.Actions
+    .filter(action => action.PropertyInspectorPath)
+    .map(action => [
+        action.UUID.split('.').pop(),
+        action.PropertyInspectorPath.replace(/^propertyInspector\//, '')
+    ]));
 
 const DEFAULT_ACTION = Object.keys(PAGES)[0];
 
@@ -75,27 +79,45 @@ const MIME = {
 const settingsByAction = new Map();
 
 /**
- * What the plugin would answer to a `sendToPlugin`. Return `undefined` to stay
- * silent, exactly as a plugin that ignores a message would.
+ * What the plugin would answer to a `sendToPlugin`, one branch per action —
+ * mirrors `plugin/index.js`'s own `sendToPlugin` handlers. Return `undefined`
+ * to stay silent, exactly as a plugin that ignores a message would.
  *
  * @param {string} action  last segment of the action UUID
  * @param {object} payload what the inspector sent
  */
-function reply(action, payload) {
-    if (payload?.type !== 'getConfig') return undefined;
-
-    if (action === 'sceneSwitch') {
+async function reply(action, payload) {
+    if (action === 'sceneSwitch' && payload?.type === 'getConfig') {
         return {
             type: 'config',
-            settings: settingsByAction.get(action) || { sceneName: '' },
+            settings: settingsByAction.get(action) || { sceneName: '', cachedTitle: '' },
             scenes: obs.sceneNames,
             connected: obs.connected
         };
     }
-    return {
-        type: 'config',
-        settings: settingsByAction.get(action) || { label: 'Demo', step: 1 }
-    };
+    if ((action === 'muteToggle' || action === 'volumeControl') && payload?.type === 'getConfig') {
+        return {
+            type: 'config',
+            settings: settingsByAction.get(action) || { inputName: '' },
+            inputs: obs.inputNames,
+            connected: obs.connected
+        };
+    }
+    if (action === 'sourceVisibility') {
+        if (payload?.type === 'getConfig') {
+            return {
+                type: 'config',
+                settings: settingsByAction.get(action) || { sceneName: '', sourceName: '' },
+                scenes: obs.sceneNames,
+                connected: obs.connected
+            };
+        }
+        if (payload?.type === 'getItems') {
+            const sceneName = String(payload?.sceneName || '').trim();
+            return { type: 'items', sceneName, items: await obs.sceneItems(sceneName) };
+        }
+    }
+    return undefined;
 }
 
 /**
@@ -157,8 +179,15 @@ createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ port: WS_PORT, host: '127.0.0.1' });
 
-/** Open sockets showing the scene picker, so an OBS state change can push to them live. */
+/**
+ * Open sockets showing a picker, so an OBS state change can push to them
+ * live — same gating `plugin/index.js`'s `pushScenesToPi`/`pushInputsToPi` do
+ * for the action currently open. `sourceVisibility` gets no live push here
+ * either, because the real plugin doesn't push one to it (its scene list is
+ * only sent once, in the `getConfig` reply).
+ */
 const scenePickers = new Set();
+const inputPickers = new Set();
 
 for (const event of ['connect', 'disconnect', 'scenes']) {
     obs.on(event, () => {
@@ -169,12 +198,24 @@ for (const event of ['connect', 'disconnect', 'scenes']) {
     });
 }
 
+for (const event of ['connect', 'disconnect', 'inputs']) {
+    obs.on(event, () => {
+        const payload = { type: 'inputs', inputs: obs.inputNames, connected: obs.connected };
+        for (const socket of inputPickers) {
+            socket.send(JSON.stringify({ event: 'sendToPropertyInspector', payload }));
+        }
+    });
+}
+
 wss.on('connection', socket => {
     let action = DEFAULT_ACTION;
 
-    socket.on('close', () => scenePickers.delete(socket));
+    socket.on('close', () => {
+        scenePickers.delete(socket);
+        inputPickers.delete(socket);
+    });
 
-    socket.on('message', data => {
+    socket.on('message', async data => {
         const message = JSON.parse(data.toString());
         const name = message.action?.split('.').pop();
         if (name) action = name;
@@ -183,11 +224,12 @@ wss.on('connection', socket => {
             case 'registerPropertyInspector':
                 console.log(`\n>> la pantalla se registro como "${message.uuid}"`);
                 if (action === 'sceneSwitch') scenePickers.add(socket);
+                else if (action === 'muteToggle' || action === 'volumeControl') inputPickers.add(socket);
                 break;
 
             case 'sendToPlugin': {
                 console.log(`>> sendToPlugin ${JSON.stringify(message.payload)}`);
-                const payload = reply(action, message.payload);
+                const payload = await reply(action, message.payload);
                 if (!payload) break;
                 socket.send(JSON.stringify({
                     event: 'sendToPropertyInspector',

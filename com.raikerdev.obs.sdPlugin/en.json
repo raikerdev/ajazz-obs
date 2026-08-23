@@ -30,6 +30,10 @@
     "Name": "Next Scene",
     "Tooltip": "Switches OBS to the next scene in the list."
   },
+  "com.raikerdev.obs.sourceVisibility": {
+    "Name": "Source Visibility",
+    "Tooltip": "Shows or hides a source within a scene."
+  },
   "Localization": {
     "Scene": "Scene",
     "Source": "Source",
@@ -38,6 +42,7 @@
     "Waiting for OBS...": "Waiting for OBS...",
     "No scenes found.": "No scenes found.",
     "No audio sources found.": "No audio sources found.",
+    "This scene has no sources.": "This scene has no sources.",
     "Connected to OBS.": "Connected to OBS."
   }
 }

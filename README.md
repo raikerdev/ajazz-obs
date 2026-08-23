@@ -48,6 +48,12 @@ configuración — mueven la escena al aire un lugar hacia atrás o adelante en
 la lista de OBS, dando la vuelta al llegar a una punta. Muestran chevron y,
 abajo, el nombre de la escena que quedó al aire.
 
+Séptima funcionalidad: **mostrar/ocultar una fuente**. Elegís primero la
+escena y después la fuente dentro de esa escena — a diferencia de mutear o el
+volumen, una fuente no es global: la misma fuente puede estar mostrada en una
+escena y oculta en otra, así que hace falta el par completo. Se pinta verde
+cuando está mostrada, igual que una escena al aire.
+
 La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
 contraseña. `plugin/obs.js` los lee solos de la configuración local de
 `obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),
@@ -56,7 +62,7 @@ que el Stream Dock, que es el uso normal.
 
 La acción de ejemplo del template (`counter`) ya se sacó — este plugin trae
 selector de escena, escena anterior/siguiente, silenciar fuente, control de
-volumen, grabar y transmitir.
+volumen, grabar, transmitir y mostrar/ocultar fuente.
 
 ## Requisitos
 
@@ -127,6 +133,7 @@ com.raikerdev.obs.sdPlugin/
     sceneSwitch/                   Elegir la escena
     muteToggle/                    Elegir la fuente de audio a silenciar
     volumeControl/                 Elegir la fuente de audio a controlar
+    sourceVisibility/              Elegir escena y fuente a mostrar/ocultar (dos selects encadenados)
     (recordToggle, streamToggle, scenePrevious y sceneNext no tienen:
      no hay nada que configurar en ninguna de las cuatro)
     utils/                         Framework y Bootstrap oficiales — NO EDITAR
@@ -150,19 +157,21 @@ en vivo (ver "Estado actual" arriba): "Scene" es una pantalla con un botón de
 play, "Mute" un micrófono tachado, "Volume" una perilla con un puntero,
 "Record" un punto rojo en un aro — el glifo universal de grabar, sin inventar
 uno nuevo — "Stream" un punto con dos ondas de señal, para no repetir el
-mismo glifo que grabar, y "Previous"/"Next Scene" un chevron, el mismo que
-dibuja la tecla en vivo, mirado al espejo entre las dos.
+mismo glifo que grabar, "Previous"/"Next Scene" un chevron, el mismo que
+dibuja la tecla en vivo, mirado al espejo entre las dos, y "Source
+Visibility" un ojo — el mismo glifo que el propio panel de Fuentes de OBS
+usa para mostrar/ocultar.
 
 ## Roadmap
 
 **Hecho**: selector de escena, conexión automática, título nativo, silenciar
 fuente, control de volumen por dial, empezar/parar grabación, empezar/parar
-transmisión, escena anterior/siguiente.
+transmisión, escena anterior/siguiente, mostrar/ocultar fuente.
 
 **Recomendadas / próximas** (de a una, no todas juntas — ver
 [claude_context.md](claude_context.md) si existe en tu copia): modo estudio
-on/off. Más adelante: visibilidad de fuente, filtro on/off, cámara virtual,
-cambiar de perfil o colección de escenas.
+on/off. Más adelante: filtro on/off, cámara virtual, cambiar de perfil o
+colección de escenas.
 
 ## La documentación
 

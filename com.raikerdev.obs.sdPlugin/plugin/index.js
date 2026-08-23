@@ -191,6 +191,36 @@ function repaintStreaming() {
 }
 
 /**
+ * Paints one source-visibility button from the cache alone — same pure-paint
+ * rule as `paintMute`. Reuses `sceneKeyFace` outright: "hidden vs shown"
+ * reads exactly like "not live vs live" (grey card vs green card+border), so
+ * there is no reason for a second, identical face function — `active` here
+ * just means `visible`.
+ */
+function paintSourceVisibility(context, settings) {
+    const sceneName = String(settings?.sceneName || '').trim();
+    const sourceName = String(settings?.sourceName || '').trim();
+    if (!sceneName || !sourceName) {
+        plugin.setImage(context, render.toDataUri(render.unconfiguredFace(t('Not set'))));
+        return;
+    }
+    const visible = obs.isVisible(sceneName, sourceName);
+    const known = visible !== null;
+    plugin.setImage(context, render.toDataUri(render.sceneKeyFace({
+        text: sourceName,
+        active: visible === true,
+        connected: obs.connected && known
+    })));
+}
+
+/** Repaints every visible source-visibility button. */
+function repaintSourceVisibility() {
+    for (const context of Object.keys(plugin.sourceVisibility?.data || {})) {
+        paintSourceVisibility(context, plugin.sourceVisibility.data[context]);
+    }
+}
+
+/**
  * Kicks a lazy fetch for every visible mute/volume key whose input state is
  * not cached yet, then repaints once each fetch resolves.
  *
@@ -218,6 +248,16 @@ function ensureAudioKnown() {
     }
 }
 
+/** Same shape as `ensureAudioKnown`, for `sourceVisibility`'s scene+source pairs instead of input names. */
+function ensureVisibilityKnown() {
+    for (const settings of Object.values(plugin.sourceVisibility?.data || {})) {
+        const sceneName = String(settings?.sceneName || '').trim();
+        const sourceName = String(settings?.sourceName || '').trim();
+        if (!sceneName || !sourceName || obs.isVisible(sceneName, sourceName) !== null) continue;
+        obs.refreshVisibility(sceneName, sourceName).then(() => repaintSourceVisibility());
+    }
+}
+
 /**
  * Pushes fresh state to whichever property inspector is currently open, if
  * any — gated to the matching action, since `scenes` and `inputs` pushes would
@@ -236,8 +276,17 @@ function pushInputsToPi() {
     plugin.sendToPropertyInspector({ type: 'inputs', inputs: obs.inputNames, connected: obs.connected });
 }
 
-obs.on('connect', () => { repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
-obs.on('disconnect', () => { repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); });
+obs.on('connect', () => {
+    repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes();
+    repaintRecording(); repaintStreaming(); repaintSourceVisibility();
+    pushScenesToPi(); pushInputsToPi();
+    ensureAudioKnown(); ensureVisibilityKnown();
+});
+obs.on('disconnect', () => {
+    repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes();
+    repaintRecording(); repaintStreaming(); repaintSourceVisibility();
+    pushScenesToPi(); pushInputsToPi();
+});
 obs.on('scenes', () => { repaintScenes(); repaintSceneStep(); pushScenesToPi(); });
 obs.on('sceneChange', () => { repaintScenes(); repaintSceneStep(); });
 obs.on('inputs', () => pushInputsToPi());
@@ -245,6 +294,7 @@ obs.on('mute', () => { repaintMutes(); repaintVolumes(); });
 obs.on('volume', () => repaintVolumes());
 obs.on('recording', () => repaintRecording());
 obs.on('streaming', () => repaintStreaming());
+obs.on('visibility', () => repaintSourceVisibility());
 obs.start();
 
 // ---------------------------------------------------------------------------
@@ -520,6 +570,64 @@ plugin.sceneNext = new Actions({
             plugin.showOk(context);
         } catch (err) {
             log.error(`sceneNext: no se pudo cambiar de escena: ${err.message}`);
+            plugin.showAlert(context);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Mostrar / ocultar una fuente dentro de una escena.
+// ---------------------------------------------------------------------------
+
+plugin.sourceVisibility = new Actions({
+    default: { sceneName: '', sourceName: '' },
+
+    _willAppear({ context, payload }) {
+        paintSourceVisibility(context, payload?.settings);
+        ensureVisibilityKnown();
+    },
+
+    _didReceiveSettings({ context, payload }) {
+        paintSourceVisibility(context, payload?.settings);
+        ensureVisibilityKnown();
+    },
+
+    /**
+     * Dos tipos de pedido, a diferencia de las demás pantallas: `getConfig` de
+     * siempre, y `getItems` — la pantalla lo manda cada vez que el usuario
+     * elige una escena distinta, porque la lista de fuentes depende de cuál.
+     */
+    sendToPlugin({ context, payload }) {
+        if (payload?.type === 'getConfig') {
+            plugin.sendToPropertyInspector({
+                type: 'config',
+                settings: this.data[context] || { ...this.default },
+                scenes: obs.sceneNames,
+                connected: obs.connected
+            });
+            return;
+        }
+        if (payload?.type === 'getItems') {
+            const sceneName = String(payload?.sceneName || '').trim();
+            obs.sceneItems(sceneName).then(items => {
+                plugin.sendToPropertyInspector({ type: 'items', sceneName, items });
+            });
+        }
+    },
+
+    async keyUp({ context, payload }) {
+        const settings = payload?.settings || this.data[context];
+        const sceneName = String(settings?.sceneName || '').trim();
+        const sourceName = String(settings?.sourceName || '').trim();
+        if (!sceneName || !sourceName || !obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.toggleVisibility(sceneName, sourceName);
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`sourceVisibility: no se pudo cambiar la visibilidad de "${sourceName}" en "${sceneName}": ${err.message}`);
             plugin.showAlert(context);
         }
     }

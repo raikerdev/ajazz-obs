@@ -81,6 +81,25 @@ function repaintScenes() {
 }
 
 /**
+ * Paints one previous/next-scene button. No settings to read — `next` is a
+ * property of which action this is (`scenePrevious` vs `sceneNext`), passed
+ * in by the caller rather than stored per-instance.
+ */
+function paintSceneStep(context, next) {
+    plugin.setImage(context, render.toDataUri(render.sceneStepFace({
+        text: obs.currentScene || '',
+        next,
+        connected: obs.connected
+    })));
+}
+
+/** Repaints every visible previous/next-scene button. */
+function repaintSceneStep() {
+    for (const context of Object.keys(plugin.scenePrevious?.data || {})) paintSceneStep(context, false);
+    for (const context of Object.keys(plugin.sceneNext?.data || {})) paintSceneStep(context, true);
+}
+
+/**
  * Paints one mute button from the cache alone — no fetching here. Whether the
  * cache actually has an answer for this input is `ensureAudioKnown`'s job, kept
  * separate so a repaint sweep (`repaintMutes`) can never itself trigger more
@@ -217,10 +236,10 @@ function pushInputsToPi() {
     plugin.sendToPropertyInspector({ type: 'inputs', inputs: obs.inputNames, connected: obs.connected });
 }
 
-obs.on('connect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
-obs.on('disconnect', () => { repaintScenes(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); });
-obs.on('scenes', () => { repaintScenes(); pushScenesToPi(); });
-obs.on('sceneChange', () => repaintScenes());
+obs.on('connect', () => { repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); ensureAudioKnown(); });
+obs.on('disconnect', () => { repaintScenes(); repaintSceneStep(); repaintMutes(); repaintVolumes(); repaintRecording(); repaintStreaming(); pushScenesToPi(); pushInputsToPi(); });
+obs.on('scenes', () => { repaintScenes(); repaintSceneStep(); pushScenesToPi(); });
+obs.on('sceneChange', () => { repaintScenes(); repaintSceneStep(); });
 obs.on('inputs', () => pushInputsToPi());
 obs.on('mute', () => { repaintMutes(); repaintVolumes(); });
 obs.on('volume', () => repaintVolumes());
@@ -451,6 +470,56 @@ plugin.streamToggle = new Actions({
             plugin.showOk(context);
         } catch (err) {
             log.error(`streamToggle: no se pudo cambiar el estado de transmisión: ${err.message}`);
+            plugin.showAlert(context);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Escena anterior / siguiente. Sin settings tampoco: no apuntan a una escena
+// fija, mueven la que está al aire un lugar hacia atrás o adelante en la
+// lista — `obs.stepScene()` hace la cuenta.
+// ---------------------------------------------------------------------------
+
+plugin.scenePrevious = new Actions({
+    default: {},
+
+    _willAppear({ context }) {
+        paintSceneStep(context, false);
+    },
+
+    async keyUp({ context }) {
+        if (!obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.stepScene(-1);
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`scenePrevious: no se pudo cambiar de escena: ${err.message}`);
+            plugin.showAlert(context);
+        }
+    }
+});
+
+plugin.sceneNext = new Actions({
+    default: {},
+
+    _willAppear({ context }) {
+        paintSceneStep(context, true);
+    },
+
+    async keyUp({ context }) {
+        if (!obs.connected) {
+            plugin.showAlert(context);
+            return;
+        }
+        try {
+            await obs.stepScene(1);
+            plugin.showOk(context);
+        } catch (err) {
+            log.error(`sceneNext: no se pudo cambiar de escena: ${err.message}`);
             plugin.showAlert(context);
         }
     }

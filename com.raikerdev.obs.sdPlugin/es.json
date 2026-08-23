@@ -22,6 +22,14 @@
     "Name": "Stream",
     "Tooltip": "Empieza o para la transmisión de OBS."
   },
+  "com.raikerdev.obs.scenePrevious": {
+    "Name": "Escena anterior",
+    "Tooltip": "Cambia OBS a la escena anterior de la lista."
+  },
+  "com.raikerdev.obs.sceneNext": {
+    "Name": "Escena siguiente",
+    "Tooltip": "Cambia OBS a la escena siguiente de la lista."
+  },
   "Localization": {
     "Scene": "Escena",
     "Source": "Fuente",

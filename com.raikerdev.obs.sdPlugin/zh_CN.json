@@ -22,6 +22,14 @@
     "Name": "直播",
     "Tooltip": "开始或停止 OBS 直播。"
   },
+  "com.raikerdev.obs.scenePrevious": {
+    "Name": "上一场景",
+    "Tooltip": "切换 OBS 到列表中的上一个场景。"
+  },
+  "com.raikerdev.obs.sceneNext": {
+    "Name": "下一场景",
+    "Tooltip": "切换 OBS 到列表中的下一个场景。"
+  },
   "Localization": {
     "Scene": "场景",
     "Source": "音频源",

@@ -96,6 +96,40 @@
       "Settings": {},
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.raikerdev.obs.scenePrevious",
+      "Name": "Previous Scene",
+      "Tooltip": "Switches OBS to the previous scene in the list.",
+      "Icon": "static/scenePrevious.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/scenePrevious.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {},
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.raikerdev.obs.sceneNext",
+      "Name": "Next Scene",
+      "Tooltip": "Switches OBS to the next scene in the list.",
+      "Icon": "static/sceneNext.png",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "static/sceneNext.png",
+          "TitleAlignment": "center",
+          "FontSize": "10"
+        }
+      ],
+      "Settings": {},
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
     }
   ],
   "SDKVersion": 1,

@@ -151,6 +151,23 @@ class Obs {
         await this.client.call('SetCurrentProgramScene', { sceneName });
     }
 
+    /**
+     * Moves the current scene forward or backward through `sceneNames` (which
+     * is already in the same top-to-bottom order OBS's own scene list shows —
+     * see the `.reverse()` note above), wrapping around at either end. No
+     * OBS request for "next"/"previous" exists; this is just `setScene()`
+     * with the target computed from the list this class already keeps.
+     *
+     * @param {1 | -1} delta
+     */
+    async stepScene(delta) {
+        if (!this.connected) throw new Error('not connected to OBS');
+        if (!this.sceneNames.length) return;
+        const index = this.sceneNames.indexOf(this.currentScene);
+        const nextIndex = index === -1 ? 0 : (index + delta + this.sceneNames.length) % this.sceneNames.length;
+        await this.setScene(this.sceneNames[nextIndex]);
+    }
+
     async _refreshInputs() {
         try {
             const { inputs } = await this.client.call('GetInputList');

@@ -271,6 +271,22 @@ const STREAM_TOGGLE = [
 ];
 
 /**
+ * The previous/next-scene actions' icons: a plain chevron, same shape as the
+ * one `render/sceneStepFace()` draws on the key itself — one glyph, two
+ * directions, mirrored around the centre rather than drawn twice by hand.
+ */
+const SCENE_NEXT = [
+    PLATE,
+    [WHITE, (x, y) => capsule(x, y, 0.36, 0.30, 0.62, 0.50, 0.055)],
+    [WHITE, (x, y) => capsule(x, y, 0.36, 0.70, 0.62, 0.50, 0.055)]
+];
+const SCENE_PREVIOUS = [
+    PLATE,
+    [WHITE, (x, y) => capsule(x, y, 0.64, 0.30, 0.38, 0.50, 0.055)],
+    [WHITE, (x, y) => capsule(x, y, 0.64, 0.70, 0.38, 0.50, 0.055)]
+];
+
+/**
  * The brand mark: a three-blade aperture/iris, the same visual shorthand OBS's
  * own logo uses for "this is a camera/recording tool" — drawn from scratch in
  * this plugin's own gradient and teal accent rather than reusing OBS's actual
@@ -327,7 +343,9 @@ const ICONS = [
     ['muteToggle', 72, MUTE_TOGGLE],
     ['volumeControl', 72, VOLUME_CONTROL],
     ['recordToggle', 72, RECORD_TOGGLE],
-    ['streamToggle', 72, STREAM_TOGGLE]
+    ['streamToggle', 72, STREAM_TOGGLE],
+    ['scenePrevious', 72, SCENE_PREVIOUS],
+    ['sceneNext', 72, SCENE_NEXT]
 ];
 
 for (const [name, size, layers] of ICONS) {

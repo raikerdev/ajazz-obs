@@ -317,6 +317,41 @@ function recordKeyFace({ text, active, connected }) {
  */
 const streamKeyFace = recordKeyFace;
 
+/**
+ * Previous/next-scene button. No target scene, no "active" state — it just
+ * steps OBS's current scene forward or backward through the scene list,
+ * wrapping around. `next` picks which way the chevron points; `text` (the
+ * scene OBS actually has live right now) is drawn small underneath as a
+ * "where am I" hint, not as this button's own identity — pressing it changes
+ * what that text says.
+ */
+function sceneStepFace({ text, next, connected }) {
+    const L = LAYOUTS.key;
+    const cx = L.w / 2;
+    const chevronY = 58;
+    const tipX = next ? cx + 14 : cx - 14;
+    const backX = next ? cx - 14 : cx + 14;
+    const chevronColor = connected ? TEXT : DIM;
+    const dotColor = connected ? LEVEL : DIM;
+
+    const card = `<rect x="${CARD_INSET}" y="${CARD_INSET}" width="${L.w - CARD_INSET * 2}"
+        height="${L.h - CARD_INSET * 2}" rx="${CARD_RADIUS}" fill="${CARD}" />`;
+    const chevron = `<path d="M ${backX} ${chevronY - 22} L ${tipX} ${chevronY} L ${backX} ${chevronY + 22}"
+        fill="none" stroke="${chevronColor}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />`;
+    const dot = `<circle cx="${L.w - 18}" cy="18" r="5" fill="${dotColor}" />`;
+    const label = text
+        ? `<text x="${cx}" y="112" fill="${DIM}" font-family="sans-serif" font-size="14"
+        text-anchor="middle">${xml(clip(text, Math.floor((L.w - 20) / (14 * 0.58))))}</text>`
+        : '';
+
+    return `${open(L)}
+  ${card}
+  ${chevron}
+  ${dot}
+  ${label}
+</svg>`;
+}
+
 /** Floor of the gauge's needle sweep, in dB — 0dB fills it, this empties it. This plugin's own
  *  display convention, not a readout of anything OBS's own fader widget uses internally. */
 const VOLUME_GAUGE_FLOOR_DB = -60;
@@ -395,6 +430,7 @@ module.exports = {
     volumeDialFace,
     recordKeyFace,
     streamKeyFace,
+    sceneStepFace,
     unconfiguredFace,
     calibrationFace,
     toDataUri,

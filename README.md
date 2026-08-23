@@ -43,6 +43,11 @@ grabar — una tecla, sin configuración, estado global. ⚠️ A diferencia de
 grabar, esto sale al aire de verdad si tenés un destino configurado en OBS
 (Twitch, YouTube...); no es un ensayo.
 
+Sexta funcionalidad: **escena anterior / escena siguiente**. Dos teclas, sin
+configuración — mueven la escena al aire un lugar hacia atrás o adelante en
+la lista de OBS, dando la vuelta al llegar a una punta. Muestran chevron y,
+abajo, el nombre de la escena que quedó al aire.
+
 La conexión con OBS es automática: no hay pantalla para poner IP, puerto ni
 contraseña. `plugin/obs.js` los lee solos de la configuración local de
 `obs-websocket` (ver "OBS: conexión automática" en [dev_doc.md](dev_doc.md)),
@@ -50,7 +55,8 @@ igual que hace el plugin nativo de Elgato. Solo funciona con OBS en la misma PC
 que el Stream Dock, que es el uso normal.
 
 La acción de ejemplo del template (`counter`) ya se sacó — este plugin trae
-selector de escena, silenciar fuente, control de volumen, grabar y transmitir.
+selector de escena, escena anterior/siguiente, silenciar fuente, control de
+volumen, grabar y transmitir.
 
 ## Requisitos
 
@@ -121,7 +127,8 @@ com.raikerdev.obs.sdPlugin/
     sceneSwitch/                   Elegir la escena
     muteToggle/                    Elegir la fuente de audio a silenciar
     volumeControl/                 Elegir la fuente de audio a controlar
-    (recordToggle y streamToggle no tienen: no hay nada que configurar — son globales)
+    (recordToggle, streamToggle, scenePrevious y sceneNext no tienen:
+     no hay nada que configurar en ninguna de las cuatro)
     utils/                         Framework y Bootstrap oficiales — NO EDITAR
   static/                          Iconos PNG (generados con npm run icons)
 scripts/                           Las herramientas de desarrollo
@@ -142,19 +149,20 @@ el glifo de la lista de acciones — las teclas y el dial dibujan su propia cara
 en vivo (ver "Estado actual" arriba): "Scene" es una pantalla con un botón de
 play, "Mute" un micrófono tachado, "Volume" una perilla con un puntero,
 "Record" un punto rojo en un aro — el glifo universal de grabar, sin inventar
-uno nuevo — y "Stream" un punto con dos ondas de señal, para no repetir el
-mismo glifo que grabar.
+uno nuevo — "Stream" un punto con dos ondas de señal, para no repetir el
+mismo glifo que grabar, y "Previous"/"Next Scene" un chevron, el mismo que
+dibuja la tecla en vivo, mirado al espejo entre las dos.
 
 ## Roadmap
 
 **Hecho**: selector de escena, conexión automática, título nativo, silenciar
 fuente, control de volumen por dial, empezar/parar grabación, empezar/parar
-transmisión.
+transmisión, escena anterior/siguiente.
 
 **Recomendadas / próximas** (de a una, no todas juntas — ver
-[claude_context.md](claude_context.md) si existe en tu copia): escena
-anterior/siguiente, modo estudio on/off. Más adelante: visibilidad de fuente,
-filtro on/off, cámara virtual, cambiar de perfil o colección de escenas.
+[claude_context.md](claude_context.md) si existe en tu copia): modo estudio
+on/off. Más adelante: visibilidad de fuente, filtro on/off, cámara virtual,
+cambiar de perfil o colección de escenas.
 
 ## La documentación
 

@@ -716,6 +716,41 @@ más que un archivo de prueba para borrar después. Por eso el harness trae el
 `keyUp` de las dos comentado por defecto en `SCRIPTS` — descomentarlo solo
 cuando la intención sea justamente probar eso.
 
+## OBS: escena anterior / siguiente
+
+`scenePrevious` y `sceneNext` (teclas) tampoco tienen `Settings` ni
+`PropertyInspectorPath` — no apuntan a una escena fija, mueven la que está al
+aire un lugar hacia atrás o adelante en `obs.sceneNames` (que ya está en el
+mismo orden que el panel de OBS, por el `.reverse()` de más arriba) y dan la
+vuelta al llegar a una punta. Toda la cuenta vive en `Obs.stepScene(delta)`,
+que reusa `setScene()` — no hay un pedido "siguiente escena" en el protocolo
+de OBS, así que esto **es** simplemente `SetCurrentProgramScene` con el
+nombre calculado acá.
+
+```js
+const index = this.sceneNames.indexOf(this.currentScene);
+const nextIndex = index === -1 ? 0 : (index + delta + this.sceneNames.length) % this.sceneNames.length;
+```
+
+El `+ this.sceneNames.length` antes del `%` es lo que hace que `delta: -1`
+funcione en el primer índice sin dar un resultado negativo (JS no envuelve
+los negativos en `%` como uno esperaría). Verificado en el aparato con la
+escena en la primera y en la última posición de la lista, no asumido — las
+dos dieron la vuelta al lado correcto.
+
+`render.sceneStepFace()` dibuja un solo chevron, apuntando para el lado que
+corresponda (`next: true/false`), con el nombre de la escena que quedó al
+aire chico abajo — un "dónde estoy", no la identidad del botón: a diferencia
+de `sceneKeyFace`, acá el texto no es configuración de la tecla, cambia solo
+con cada apretón. `paintSceneStep()`/`repaintSceneStep()` en `plugin/index.js`
+se repintan junto con `sceneSwitch` en los mismos eventos (`sceneChange`,
+`scenes`, `connect`, `disconnect`) — ambas acciones dependen del mismo estado.
+
+**Probarlo sin el aparato**: `npm run plugin -- --action=scenePrevious` (o
+`--action=sceneNext`) — a diferencia de grabar/transmitir, esto sí cambia de
+escena de verdad por defecto en el harness (como `sceneSwitch`), porque el
+efecto es completamente reversible y de bajo riesgo.
+
 ## Diagnóstico
 
 Casi nada de esto necesita el dispositivo.

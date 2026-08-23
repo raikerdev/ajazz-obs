@@ -87,6 +87,15 @@ function buildPage() {
     sections.push(['Transmitir — tecla cuadrada, 144x144',
         streamSamples.map(s => card(R.streamKeyFace(s), s.caption)).join('')]);
 
+    const sceneStepSamples = [
+        { text: 'Just Chatting', next: true, connected: true, caption: 'siguiente' },
+        { text: 'Gameplay', next: false, connected: true, caption: 'anterior' },
+        { text: '', next: true, connected: true, caption: 'sin nombre de escena aún' },
+        { text: 'Just Chatting', next: true, connected: false, caption: 'OBS desconectado' }
+    ];
+    sections.push(['Escena anterior/siguiente — tecla cuadrada, 144x144',
+        sceneStepSamples.map(s => card(R.sceneStepFace(s), s.caption)).join('')]);
+
     sections.push(['Sin configurar', [
         card(R.unconfiguredFace('Not set'), 'tecla')
     ].join('')]);

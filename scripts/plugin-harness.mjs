@@ -97,6 +97,14 @@ const SCRIPTS = {
         // OBS (Twitch, YouTube...), sale al aire de verdad. No lo descomentes
         // sin querer probar exactamente eso:
         // ['keyUp', {}]
+    ],
+    scenePrevious: [
+        ['willAppear', { settings: {}, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
+        ['keyUp', {}]
+    ],
+    sceneNext: [
+        ['willAppear', { settings: {}, controller: 'Keypad', coordinates: { column: 0, row: 0 } }],
+        ['keyUp', {}]
     ]
 };
 const SCRIPT = SCRIPTS[ACTION.split('.').pop()] || SCRIPTS[Object.keys(SCRIPTS)[0]];

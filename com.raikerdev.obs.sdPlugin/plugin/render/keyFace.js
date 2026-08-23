@@ -113,10 +113,19 @@ function arcPath(cx, cy, r, from, to) {
 
 /**
  * A rotary gauge: tick marks, the track, the filled part and the needle.
- * `fraction` is 0..1; pass `filled: false` to draw it dead.
+ * `fraction` is meant to be 0..1, and is clamped to that range here — a
+ * caller passing something outside it (a raw ratio that can exceed 1, say)
+ * would otherwise push `angle` past a full turn, which breaks `arcPath`'s
+ * large-arc-flag: SVG only sees the two endpoint *points* (periodic in the
+ * angle), so an angle of, say, 4470° lands the needle somewhere plausible
+ * but still tells the arc to sweep "the long way around" when it shouldn't,
+ * drawing a visibly wrong shape instead of just a maxed-out gauge.
+ *
+ * Pass `filled: false` to draw it dead.
  */
 function gauge(cx, cy, fraction, filled = true) {
-    const angle = GAUGE_FROM + (GAUGE_TO - GAUGE_FROM) * fraction;
+    const clamped = Math.max(0, Math.min(1, fraction));
+    const angle = GAUGE_FROM + (GAUGE_TO - GAUGE_FROM) * clamped;
     const arcR = 27;
     const bodyR = 19;
 
@@ -135,7 +144,7 @@ function gauge(cx, cy, fraction, filled = true) {
     return `${ticks}
   <path d="${arcPath(cx, cy, arcR, GAUGE_FROM, GAUGE_TO)}" fill="none" stroke="${TRACK}"
         stroke-width="3.5" stroke-linecap="round" />
-  ${filled && fraction > 0
+  ${filled && clamped > 0
         ? `<path d="${arcPath(cx, cy, arcR, GAUGE_FROM, angle)}" fill="none" stroke="${LEVEL}"
         stroke-width="3.5" stroke-linecap="round" />`
         : ''}
@@ -283,28 +292,39 @@ function muteKeyFace({ text, muted, connected }) {
     });
 }
 
+/** Floor of the gauge's needle sweep, in dB — 0dB fills it, this empties it. This plugin's own
+ *  display convention, not a readout of anything OBS's own fader widget uses internally. */
+const VOLUME_GAUGE_FLOOR_DB = -60;
+
 /**
- * Volume-control dial strip. The rotary `gauge` on the left shows the level as
- * a fraction of unity gain (0 dB = a full sweep); the source name and a value
- * line sit to its right. Dim when OBS is unreachable, red when muted — same
- * colour language as `muteKeyFace`, since turning the dial while muted is a
- * likely next move for the user, not just pressing it.
+ * Volume-control dial strip. The rotary `gauge` on the left shows the level
+ * mapped from `db` (0dB = full sweep, `VOLUME_GAUGE_FLOOR_DB` = empty); the
+ * source name and a dB readout sit to its right. Dim when OBS is unreachable,
+ * red when muted — same colour language as `muteKeyFace`, since turning the
+ * dial while muted is a likely next move for the user, not just pressing it.
+ *
+ * The value line shows `db` itself, not a percentage: a percentage derived
+ * linearly from the volume multiplier spends almost its entire 0-100% range
+ * on the top ~20dB and rounds everything below roughly -40dB down to a dead
+ * "0%" — exactly the dB number is both simpler to compute and matches what
+ * OBS's own mixer shows next to the same fader, which is what anyone
+ * fine-tuning by ear is going to have open anyway.
  *
  * `mutedText` is the already-translated word for "Muted": this module holds no
  * text of its own (see the header comment), so the caller resolves it via
  * `i18n.js` first.
  */
-function volumeDialFace({ label, fraction, muted, connected, mutedText }) {
+function volumeDialFace({ label, db, muted, connected, mutedText }) {
     const L = LAYOUTS.dial;
     const cx = 54, cy = 50;
     const valueColor = !connected ? DIM : (muted ? MUTED : LEVEL);
-    const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+    const fraction = (db - VOLUME_GAUGE_FLOOR_DB) / -VOLUME_GAUGE_FLOOR_DB;
 
     const nameLine = label
         ? `<text x="98" y="42" fill="${connected ? TEXT : DIM}" font-family="sans-serif" font-size="16"
         font-weight="bold" text-anchor="start">${xml(clip(label, 14))}</text>`
         : '';
-    const valueText = !connected ? '—' : (muted ? mutedText : `${pct}%`);
+    const valueText = !connected ? '—' : (muted ? mutedText : `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`);
     const valueLine = `<text x="98" y="68" fill="${valueColor}" font-family="sans-serif" font-size="20"
         font-weight="bold" text-anchor="start">${xml(valueText)}</text>`;
 

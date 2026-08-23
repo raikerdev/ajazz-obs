@@ -59,10 +59,14 @@ function buildPage() {
         muteSamples.map(s => card(R.muteKeyFace(s), s.caption)).join('')]);
 
     const volumeSamples = [
-        { label: 'Mic/Aux', fraction: 0.7, muted: false, connected: true, mutedText: 'Muted', caption: 'con audio' },
-        { label: 'Mic/Aux', fraction: 0.7, muted: true, connected: true, mutedText: 'Muted', caption: 'silenciada' },
-        { label: 'Desktop Audio', fraction: 0.15, muted: false, connected: true, mutedText: 'Muted', caption: 'volumen bajo' },
-        { label: 'Mic/Aux', fraction: 0, muted: false, connected: false, mutedText: 'Muted', caption: 'OBS desconectado' }
+        { label: 'Mic/Aux', db: -12, muted: false, connected: true, mutedText: 'Muted', caption: '-12 dB' },
+        { label: 'Mic/Aux', db: -12, muted: true, connected: true, mutedText: 'Muted', caption: 'silenciada' },
+        { label: 'Desktop Audio', db: -45, muted: false, connected: true, mutedText: 'Muted', caption: 'volumen bajo, -45 dB' },
+        // Por encima de 0dB el gauge se queda lleno en vez de desbordar — era acá donde
+        // se rompía visualmente antes de clamparse `fraction` dentro de gauge().
+        { label: 'Mic/Aux', db: 12, muted: false, connected: true, mutedText: 'Muted', caption: 'boost, +12 dB (antes rompía el dial)' },
+        { label: 'Mic/Aux', db: -95.8, muted: false, connected: true, mutedText: 'Muted', caption: 'casi al piso, -95.8 dB' },
+        { label: 'Mic/Aux', db: 0, muted: false, connected: false, mutedText: 'Muted', caption: 'OBS desconectado' }
     ];
     sections.push(['Control de volumen — tira de dial, 200x100',
         volumeSamples.map(s => card(R.volumeDialFace(s), s.caption, true)).join('')]);

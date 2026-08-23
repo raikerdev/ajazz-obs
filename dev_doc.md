@@ -641,16 +641,41 @@ en el multiplicador lineal (`inputVolumeMul`): un paso fijo en dB se siente
 parejo en todo el rango, mientras que el mismo paso en `mul` es enorme cerca
 de 0 y casi imperceptible cerca de 1. El rango se clampea a `[-100, 26]`, los
 límites que acepta `SetInputVolume` (documentados en su tipo, no en la guía
-pública). `render.volumeDialFace()` muestra el `fraction` (`mul` clampeado a
-1) como el barrido del gauge — subir por encima de 0dB sigue moviendo el
-número en dB puro, pero el dibujo del gauge se queda lleno en el tope en vez
-de desbordar.
+pública).
+
+**`render.volumeDialFace()` muestra el dB tal cual, no un porcentaje.** La
+primera versión mostraba `Math.round(volume.mul * 100)` — y en el aparato
+real resultó ilegible: ese porcentaje es lineal sobre `mul`, así que casi
+todo el rango audible (todo lo que está por debajo de unos -40dB) redondea a
+"0%" por igual, aunque el dB real siga bajando 45dB más. El dB de OBS, en
+cambio, es exacto y es lo mismo que ya se está mirando en el mezclador de
+OBS al mismo tiempo — así que ahora `volumeDialFace()` recibe `db`
+directamente y lo muestra con un decimal (`-12.0 dB`, `+4.0 dB`).
+
+El barrido del gauge (`render.gauge()`) sigue necesitando una fracción 0..1
+para la aguja, así que `volumeDialFace()` la deriva del dB con un piso propio
+del dial (`VOLUME_GAUGE_FLOOR_DB = -60`, 0dB = barrido lleno) — una
+convención del dibujo, no algo que refleje el widget interno de OBS.
+
+⚠️ **Bug real encontrado en el aparato**: girar el dial hacia arriba, pasado
+0dB, deformaba visualmente el gauge en vez de mostrarlo lleno. Causa: nada
+clampeaba la fracción antes de pasarla a `gauge()`, así que un `mul` mayor a
+1 (con +26dB, `mul` ≈ 20) empujaba `angle` muy por encima de una vuelta
+completa; `arcPath()` sigue viendo dos puntos válidos (`Math.sin`/`cos` son
+periódicos) pero calcula mal el `large-arc-flag` para ese ángulo, y dibuja el
+arco "por el lado largo" en vez del que corresponde. **Arreglado clampeando
+adentro de `gauge()` mismo** (`Math.max(0, Math.min(1, fraction))`, antes de
+calcular `angle`), no en cada llamador — así ningún uso futuro del primitivo
+puede repetir el mismo bug.
 
 **Probarlo sin el aparato**: `npm run plugin -- --action=muteToggle` (o
 `--action=volumeControl`) — igual que con `sceneSwitch`, cambiá el nombre de
 ejemplo en `SCRIPTS` de `plugin-harness.mjs` por una fuente real de tu OBS
 para ver el mute/volumen moverse de verdad. Sin eso, el log del plugin
-muestra el error de OBS ("No source was found...") y listo, sin loops.
+muestra el error de OBS ("No source was found...") y listo, sin loops. El
+harness solo imprime el texto que quedó dibujado, no el SVG entero — para
+revisar el `<path>` del gauge en sí (como se hizo para encontrar el bug de
+arriba), llamar `render.volumeDialFace()` directo desde `node -e`.
 
 ## Diagnóstico
 

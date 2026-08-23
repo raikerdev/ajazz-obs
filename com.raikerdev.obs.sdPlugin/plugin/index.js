@@ -120,7 +120,7 @@ function paintVolume(context, settings) {
     const known = muted !== null && volume !== null;
     plugin.setImage(context, render.toDataUri(render.volumeDialFace({
         label: inputName,
-        fraction: volume ? volume.mul : 0,
+        db: volume ? volume.db : 0,
         muted: muted === true,
         connected: obs.connected && known,
         mutedText: t('Muted')
